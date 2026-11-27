@@ -61,7 +61,7 @@ func TestOnMessage(t *testing.T) {
 	mt := negotiation.NewMediaType(codecs.NewNOP(), Mimetype, Mimetype, "", negotiation.PatchKindNone)
 	s, err := server.NewHTTP("test", "1.0.0", &server.Options{
 		Startup:     ts,
-		Negotiation: negotiation.New[*web.Context](language.SimplifiedChinese, nil).AddMediaType(mt),
+		Negotiation: web.NewNegotiation(language.SimplifiedChinese, nil).AddMediaType(mt),
 		Logs:        logs.New(logs.NewTermHandler(os.Stderr, nil), logs.WithCreated(logs.MicroLayout)),
 	})
 	a.NotError(err).NotNil(s)

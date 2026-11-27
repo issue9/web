@@ -72,14 +72,12 @@ type mediaTypeConfig struct {
 	PatchKind string `json:"patchKind,omitempty" yaml:"patchKind,omitempty" xml:"patchKind,attr,omitempty" toml:"patchKind,omitempty"`
 }
 
-var patchKinds = []string{"patcher", "merger"}
-
 func (conf *configOf[T]) buildNegotiation(f *filter.Filter) {
 	if len(conf.Compressors) == 0 && len(conf.MediaTypes) == 0 {
 		return
 	}
 
-	c := negotiation.New[*web.Context](conf.languageTag, conf.config)
+	c := web.NewNegotiation(conf.languageTag, conf.config)
 
 	for index, e := range conf.Compressors {
 		if enc, found := compressorFactory.get(e.ID); !found {

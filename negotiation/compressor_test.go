@@ -17,14 +17,13 @@ import (
 	"golang.org/x/text/language"
 
 	"github.com/issue9/web"
-	"github.com/issue9/web/negotiation"
 	"github.com/issue9/web/negotiation/compressors"
 )
 
 func TestNegotiation_ContentEncoding(t *testing.T) {
 	a := assert.New(t, false)
 
-	nego := negotiation.New[*web.Context](language.SimplifiedChinese, nil)
+	nego := web.NewNegotiation(language.SimplifiedChinese, nil)
 	a.NotNil(nego)
 	nego.AddCompressor(compressors.NewLZW(lzw.LSB, 8), header.Plain, "application/*").
 		AddCompressor(compressors.NewGzip(8), header.Plain).
@@ -45,7 +44,7 @@ func TestNegotiation_ContentEncoding(t *testing.T) {
 func TestNegotiation_AcceptEncoding(t *testing.T) {
 	a := assert.New(t, false)
 
-	nego := negotiation.New[*web.Context](language.SimplifiedChinese, nil)
+	nego := web.NewNegotiation(language.SimplifiedChinese, nil)
 	a.NotNil(nego)
 	nego.AddCompressor(compressors.NewLZW(lzw.LSB, 8), header.Plain, "application/*").
 		AddCompressor(compressors.NewGzip(8), header.Plain).

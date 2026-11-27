@@ -24,13 +24,13 @@ import (
 
 func BenchmarkNegotiation_Accept(b *testing.B) {
 	a := assert.New(b, false)
-	nego := negotiation.New[*web.Context](language.SimplifiedChinese, nil)
+	nego := web.NewNegotiation(language.SimplifiedChinese, nil)
 	nego.AddCodec(codecs.NewJSON(), header.JSON, "application/problem+json", "", negotiation.PatchKindNone).
 		AddCodec(codecs.NewXML(), header.XML, "application/problem+xml", "", negotiation.PatchKindNone).
 		AddCodec(codecs.NewYAML(), "application/test", "application/problem+test", "", negotiation.PatchKindNone)
 
 	b.ReportAllocs()
-	var item *negotiation.MediaType[*web.Context]
+	var item *web.MediaType
 	for b.Loop() {
 		item, _ = nego.Accept("application/json;q=0.9")
 	}
@@ -38,7 +38,7 @@ func BenchmarkNegotiation_Accept(b *testing.B) {
 }
 
 func BenchmarkNegotiation_ContentType(b *testing.B) {
-	nego := negotiation.New[*web.Context](language.SimplifiedChinese, nil)
+	nego := web.NewNegotiation(language.SimplifiedChinese, nil)
 	nego.AddCodec(codecs.NewJSON(), header.JSON, "application/problem+json", "", negotiation.PatchKindNone).
 		AddCodec(codecs.NewXML(), header.XML, "application/problem+xml", "", negotiation.PatchKindNone).
 		AddCodec(codecs.NewYAML(), "application/test", "application/problem+test", "", negotiation.PatchKindNone)
@@ -72,7 +72,7 @@ func BenchmarkNegotiation_ContentEncoding(b *testing.B) {
 	b.Run("1", func(b *testing.B) {
 		a := assert.New(b, false)
 
-		c := negotiation.New[*web.Context](language.SimplifiedChinese, nil)
+		c := web.NewNegotiation(language.SimplifiedChinese, nil)
 		a.NotNil(c)
 		c.AddCompressor(compressors.NewZstd(), "application/*")
 		b.ReportAllocs()
@@ -90,7 +90,7 @@ func BenchmarkNegotiation_ContentEncoding(b *testing.B) {
 		a := assert.New(b, false)
 		b.ReportAllocs()
 
-		c := negotiation.New[*web.Context](language.SimplifiedChinese, nil)
+		c := web.NewNegotiation(language.SimplifiedChinese, nil)
 		a.NotNil(c)
 		c.AddCompressor(compressors.NewGzip(8), "application/*").
 			AddCompressor(compressors.NewBrotli(brotli.WriterOptions{}), "text/*").
@@ -113,7 +113,7 @@ func BenchmarkNegotiation_AcceptEncoding(b *testing.B) {
 		a := assert.New(b, false)
 		b.ReportAllocs()
 
-		c := negotiation.New[*web.Context](language.SimplifiedChinese, nil)
+		c := web.NewNegotiation(language.SimplifiedChinese, nil)
 		a.NotNil(c)
 		c.AddCompressor(compressors.NewZstd(), "application/*")
 
@@ -128,7 +128,7 @@ func BenchmarkNegotiation_AcceptEncoding(b *testing.B) {
 		a := assert.New(b, false)
 		b.ReportAllocs()
 
-		c := negotiation.New[*web.Context](language.SimplifiedChinese, nil)
+		c := web.NewNegotiation(language.SimplifiedChinese, nil)
 		a.NotNil(c)
 		c.AddCompressor(compressors.NewGzip(8), "application/*").
 			AddCompressor(compressors.NewBrotli(brotli.WriterOptions{}), "text/*").

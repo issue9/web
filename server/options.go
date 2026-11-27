@@ -158,7 +158,7 @@ func sanitizeOptions(o *Options, t int) (*Options, error) {
 	}
 	tag, err := localeutil.DetectUserLanguageTag()
 	if err != nil {
-		return nil, locales.NewFieldError("Language", err)
+		return nil, locales.NewFieldError("Negotiation", err)
 	}
 
 	if o.Logs == nil {
@@ -171,7 +171,7 @@ func sanitizeOptions(o *Options, t int) (*Options, error) {
 
 	if o.Negotiation == nil {
 		mt := negotiation.NewMediaType(codecs.NewJSON(), header.JSON, "application/problem+json", "", negotiation.PatchKindNone)
-		o.Negotiation = negotiation.New[*web.Context](tag, c).AddMediaType(mt)
+		o.Negotiation = web.NewNegotiation(tag, c).AddMediaType(mt)
 	}
 
 	switch t {

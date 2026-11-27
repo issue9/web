@@ -10,16 +10,18 @@ package web
 
 import (
 	"github.com/issue9/cache"
+	"github.com/issue9/config"
 	"github.com/issue9/localeutil"
 	"github.com/issue9/logs/v7"
 	"github.com/issue9/query/v3"
+	"golang.org/x/text/language"
 
 	"github.com/issue9/web/internal/errs"
 	"github.com/issue9/web/negotiation"
 )
 
 // Version 当前框架的版本号
-const Version = "1.0.0-beta.2"
+const Version = "1.0.0-beta.3"
 
 type (
 	Logger   = logs.Logger
@@ -43,6 +45,10 @@ type (
 
 	Codec = negotiation.Codec[*Context]
 )
+
+func NewNegotiation(tag language.Tag, conf *config.Config) *Negotiation {
+	return negotiation.New[*Context](tag, conf)
+}
 
 // NewCache 声明带有统一前缀的缓存接口
 func NewCache(prefix string, c Cache) Cache { return cache.Prefix(c, prefix) }

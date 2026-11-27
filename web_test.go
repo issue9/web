@@ -65,7 +65,7 @@ func marshalXML(_ *Context, v any) ([]byte, error)  { return xml.Marshal(v) }
 func unmarshalXML(r io.Reader, v any) error         { return xml.NewDecoder(r).Decode(v) }
 
 func newNegotiation(a *assert.Assertion, conf *config.Config) *Negotiation {
-	nego := negotiation.New[*Context](language.SimplifiedChinese, conf)
+	nego := NewNegotiation(language.SimplifiedChinese, conf)
 	a.NotNil(nego)
 
 	nego.AddCompressor(newGzip()).

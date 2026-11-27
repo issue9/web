@@ -20,7 +20,6 @@ import (
 	"golang.org/x/text/language"
 
 	"github.com/issue9/web"
-	"github.com/issue9/web/negotiation"
 	"github.com/issue9/web/startuptest"
 )
 
@@ -32,13 +31,13 @@ var inst = &web.Problem{
 	Instance: "instance",
 }
 
-func Test(a *assert.Assertion, codec negotiation.Codec[*web.Context]) {
+func Test(a *assert.Assertion, codec web.Codec) {
 	ts := startuptest.NewTestServerStartup(a)
 	conf := config.Dir(nil, "./")
 	log := logs.New(logs.NewNopHandler())
 	unique := func() string { return "" }
 	cc := memory.New()
-	nego := negotiation.New[*web.Context](language.SimplifiedChinese, conf)
+	nego := web.NewNegotiation(language.SimplifiedChinese, conf)
 	s := web.NewServer("test", "1.0.0", ts, time.Local, log, unique, cc, nego, header.XRequestID)
 	a.NotNil(s)
 

@@ -57,7 +57,7 @@ func TestNewHTTP(t *testing.T) {
 
 func newOptions(a *assert.Assertion, o *Options) *Options {
 	if o == nil {
-		nego := negotiation.New[*web.Context](language.English, nil)
+		nego := web.NewNegotiation(language.English, nil)
 		o = &Options{Startup: startuptest.NewHTTPServerStartup(a, false), Negotiation: nego} // 指定不存在的语言
 	}
 
@@ -69,8 +69,8 @@ func newOptions(a *assert.Assertion, o *Options) *Options {
 		)
 	}
 	if o.Negotiation == nil {
-		o.Negotiation = negotiation.New[*web.Context](language.English, nil).
-			AddCodec(codecs.NewJSON(), header.JSON, "application/probblem+json", "", negotiation.PatchKindNone).
+		o.Negotiation = web.NewNegotiation(language.English, nil).
+			AddCodec(codecs.NewJSON(), header.JSON, "application/problem+json", "", negotiation.PatchKindNone).
 			AddCodec(codecs.NewXML(), header.XML, "application/problem+xml", "", negotiation.PatchKindNone)
 	}
 
