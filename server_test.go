@@ -10,6 +10,7 @@ import (
 	"context"
 	"crypto/tls"
 	"encoding/json/v2"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -23,7 +24,8 @@ import (
 	"github.com/issue9/assert/v6/rest"
 	"github.com/issue9/cache/drivers/memory"
 	"github.com/issue9/config"
-	"github.com/issue9/logs/v7"
+	"github.com/issue9/logs/v8"
+	"github.com/issue9/logs/v8/handlers"
 	"github.com/issue9/mux/v10/header"
 	xu "github.com/issue9/unique/v2"
 	"golang.org/x/text/language"
@@ -56,10 +58,8 @@ func buildHandler(code int) HandlerFunc {
 func newTestServer(a *assert.Assertion, sec bool) *testServer {
 	logBuf := new(bytes.Buffer)
 	log := logs.New(
-		logs.NewTextHandler(logBuf, os.Stderr),
-		logs.WithCreated(logs.NanoLayout),
-		logs.WithLocation(true),
-		logs.WithLevels(logs.AllLevels()...),
+		handlers.NewText(io.MultiWriter(logBuf, os.Stderr), logs.NanoLayout),
+		logs.WithCreated(true), logs.WithLocation(true), logs.WithLevels(logs.AllLevels()...),
 	)
 	a.NotNil(log)
 
@@ -180,6 +180,8 @@ func TestServer_Serve(t *testing.T) {
 	srv.Get("/m2/test").Do().Status(http.StatusAccepted)
 	srv.Get("/m2/103").Do().Status(http.StatusOK)
 	srv.Get("/mux/test").Do().Status(http.StatusAccepted)
+
+	a.Contains(srv.logBuf.String(), "[GET, HEAD, OPTIONS] /mux/test")
 }
 
 func TestServer_Serve_HTTPS(t *testing.T) {

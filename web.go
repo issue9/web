@@ -12,7 +12,7 @@ import (
 	"github.com/issue9/cache"
 	"github.com/issue9/config"
 	"github.com/issue9/localeutil"
-	"github.com/issue9/logs/v7"
+	"github.com/issue9/logs/v8"
 	"github.com/issue9/query/v3"
 	"golang.org/x/text/language"
 
@@ -24,9 +24,8 @@ import (
 const Version = "1.0.0-beta.3"
 
 type (
-	Logger   = logs.Logger
-	Logs     = logs.Logs
-	AttrLogs = logs.AttrLogs
+	Logger = logs.Logger
+	Logs   = logs.Logs
 
 	// Cache 缓存内容的访问接口
 	Cache = cache.Cache

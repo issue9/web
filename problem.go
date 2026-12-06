@@ -37,9 +37,9 @@ func (ctx *Context) Log(err error, problemID problems.ID) *Problem {
 
 	p := ctx.Problem(problemID)
 	if p.Status < 500 {
-		ctx.Logs().WARN().Handler().Handle(ctx.Logs().NewRecord().DepthError(3, err))
+		ctx.Logs().WARN().DepthError(1, err) // 1 表示调用 Context.Log 的位置
 	} else {
-		ctx.Logs().ERROR().Handler().Handle(ctx.Logs().NewRecord().DepthError(3, err))
+		ctx.Logs().ERROR().DepthError(1, err)
 	}
 
 	return p

@@ -12,7 +12,8 @@ import (
 	"github.com/issue9/assert/v6"
 	"github.com/issue9/cache/drivers/memory"
 	"github.com/issue9/config"
-	"github.com/issue9/logs/v7"
+	"github.com/issue9/logs/v8"
+	"github.com/issue9/logs/v8/handlers"
 	"github.com/issue9/mux/v10/header"
 	"github.com/issue9/unique/v2"
 	"golang.org/x/text/language"
@@ -35,7 +36,7 @@ func newServer(a *assert.Assertion, ts Startup) *web.Server {
 	negoInst := web.NewNegotiation(language.SimplifiedChinese, conf)
 	negoInst.AddCodec(codecs.NewJSON(), header.JSON, "application/problem+json", "", negotiation.PatchKindNone)
 
-	s := web.NewServer("id", "1.0.0", ts, time.Local, logs.New(logs.NewNopHandler()), u.String, cc, negoInst, header.XRequestID)
+	s := web.NewServer("id", "1.0.0", ts, time.Local, logs.New(handlers.NewNop()), u.String, cc, negoInst, header.XRequestID)
 	a.NotNil(s)
 	s.Services().Add(locales.UniqueIdentityGenerator, u.Serve)
 

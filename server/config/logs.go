@@ -10,9 +10,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/issue9/logs/v7"
-	"github.com/issue9/logs/v7/writers"
-	"github.com/issue9/logs/v7/writers/rotate"
+	"github.com/issue9/logs/v8"
+	"github.com/issue9/logs/v8/handlers"
+	"github.com/issue9/logs/v8/writers"
 	"github.com/issue9/term/v3/colors"
 
 	"github.com/issue9/web"
@@ -31,7 +31,7 @@ type logsConfig struct {
 	// 日志显示的时间格式
 	//
 	// Go 的时间格式字符串，如果为空表示不显示；
-	Created string `xml:"created,omitempty" json:"created,omitempty" yaml:"created,omitempty" toml:"created,omitempty"`
+	Created bool `xml:"created,attr,omitempty" json:"created,omitempty" yaml:"created,omitempty" toml:"created,omitempty"`
 
 	// 允许开启的通道
 	//
@@ -46,7 +46,7 @@ type logsConfig struct {
 
 	// 日志输出对象的配置
 	//
-	// 为空表示 [logs.NewNopHandler] 返回的对象。
+	// 为空表示 [handlers.NewNop] 返回的对象。
 	Handlers []*logHandlerConfig `xml:"handlers>handler" json:"handlers" yaml:"handlers" toml:"handlers"`
 
 	logs    *logs.Logs
@@ -78,9 +78,10 @@ type logHandlerConfig struct {
 	// # file:
 	//
 	//  0: 保存目录；
-	//  1: 文件格式，可以包含 Go 的时间格式化字符，以 %i 作为同名文件时的序列号；
-	//  2: 文件的最大尺寸，单位 byte；
-	//  3: 文件的格式，默认为 text，还可选为 json；
+	//  1: 文件名的前缀部分；
+	//  2： 文件的扩展名部分，可以不包含点；
+	//  3: 文件的最大尺寸，单位 byte；
+	//  4: 文件的格式，默认为 text，还可选为 json；
 	//
 	// # smtp:
 	//
@@ -124,7 +125,7 @@ func (conf *configOf[T]) buildLogs(f *filter.Filter) {
 func (conf *logsConfig) build(f *filter.Filter) {
 	defer func() {
 		if conf.logs == nil {
-			conf.logs = logs.New(logs.NewNopHandler())
+			conf.logs = logs.New(handlers.NewNop())
 		}
 	}()
 
@@ -136,14 +137,14 @@ func (conf *logsConfig) build(f *filter.Filter) {
 	if conf.Location {
 		o = append(o, logs.WithLocation(true))
 	}
-	if conf.Created != "" {
-		o = append(o, logs.WithCreated(conf.Created))
+	if conf.Created {
+		o = append(o, logs.WithCreated(true))
 	}
 	if conf.StackError {
 		o = append(o, logs.WithDetail(true))
 	}
 	if conf.Std {
-		o = append(o, logs.WithStd())
+		o = append(o, logs.WithStd(true))
 	}
 	if len(conf.Levels) > 0 {
 		o = append(o, logs.WithLevels(conf.Levels...))
@@ -159,7 +160,7 @@ func (conf *logsConfig) build(f *filter.Filter) {
 
 func (conf *logsConfig) buildHandler(f *filter.Filter) (logs.Handler, []func() error) {
 	if len(conf.Handlers) == 0 {
-		return logs.NewNopHandler(), nil
+		return handlers.NewNop(), nil
 	}
 
 	cleanup := make([]func() error, 0, 10)
@@ -194,15 +195,15 @@ func (conf *logsConfig) buildHandler(f *filter.Filter) (logs.Handler, []func() e
 	for _, l := range logs.AllLevels() {
 		switch ws := m[l]; {
 		case ws == nil:
-			d[l] = logs.NewNopHandler()
+			d[l] = handlers.NewNop()
 		case len(ws) == 1:
 			d[l] = ws[0]
 		default:
-			d[l] = logs.MergeHandler(ws...)
+			d[l] = handlers.Merge(ws...)
 		}
 	}
 
-	return logs.NewDispatchHandler(d), cleanup
+	return handlers.Dispatch(d), cleanup
 }
 
 func newFileLogsHandler(args []string, f *filter.Filter) (logs.Handler, func() error) {
@@ -212,16 +213,16 @@ func newFileLogsHandler(args []string, f *filter.Filter) (logs.Handler, func() e
 		return nil, nil
 	}
 
-	w, err := rotate.New(args[1], args[0], size)
+	w, err := writers.NewRotate(args[1], args[2], args[0], size)
 	if err != nil {
 		f.AddError("args", err)
 		return nil, nil
 	}
 
 	if len(args) < 4 || args[3] == "text" {
-		return logs.NewTextHandler(w), w.Close
+		return handlers.NewText(w, ""), w.Close
 	}
-	return logs.NewJSONHandler(w), w.Close
+	return handlers.NewJSON(w), w.Close
 }
 
 func newSMTPLogsHandler(args []string, f *filter.Filter) (logs.Handler, func() error) {
@@ -229,9 +230,9 @@ func newSMTPLogsHandler(args []string, f *filter.Filter) (logs.Handler, func() e
 	w := writers.NewSMTP(args[0], args[1], args[2], args[3], sendTo)
 
 	if len(args) < 6 || args[6] == "text" {
-		return logs.NewTextHandler(w), nil
+		return handlers.NewText(w, ""), nil
 	}
-	return logs.NewJSONHandler(w), nil
+	return handlers.NewJSON(w), nil
 }
 
 var colorMap = map[string]colors.Color{
@@ -295,5 +296,5 @@ func newTermLogsHandler(args []string, f *filter.Filter) (logs.Handler, func() e
 		cs[lv] = c
 	}
 
-	return logs.NewTermHandler(w, cs), nil
+	return handlers.NewTerm(w, cs, ""), nil
 }

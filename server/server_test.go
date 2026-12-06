@@ -13,7 +13,8 @@ import (
 	"github.com/issue9/assert/v6"
 	"github.com/issue9/cache"
 	"github.com/issue9/cache/drivers/memory"
-	"github.com/issue9/logs/v7"
+	"github.com/issue9/logs/v8"
+	"github.com/issue9/logs/v8/handlers"
 	"github.com/issue9/mux/v10"
 	"github.com/issue9/mux/v10/header"
 	"golang.org/x/text/language"
@@ -62,9 +63,9 @@ func newOptions(a *assert.Assertion, o *Options) *Options {
 	}
 
 	if o.Logs == nil { // 默认重定向到 os.Stderr
-		o.Logs = logs.New(logs.NewTermHandler(os.Stderr, nil),
+		o.Logs = logs.New(handlers.NewTerm(os.Stderr, nil, logs.NanoLayout),
 			logs.WithLocation(true),
-			logs.WithCreated(logs.NanoLayout),
+			logs.WithCreated(true),
 			logs.WithLevels(logs.AllLevels()...),
 		)
 	}

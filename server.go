@@ -9,12 +9,14 @@ import (
 	"errors"
 	"net/http"
 	"slices"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
 
 	"github.com/issue9/cache"
 	"github.com/issue9/config"
+	"github.com/issue9/logs/v8/buffer"
 	"github.com/issue9/mux/v10"
 
 	"github.com/issue9/web/problems"
@@ -104,7 +106,7 @@ func NewServer(
 		exitContexts: make([]OnExitContextFunc, 0, 10),
 	}
 	srv.initServices()
-	srv.Logs().SetLocale(srv.Negotiation().LocalePrinter())
+	srv.Logs().Options().SetLocale(srv.Negotiation().LocalePrinter())
 
 	o = append(o, withRecovery(srv))
 	srv.routers = &Routers{
@@ -202,10 +204,24 @@ func (s *Server) setState(v State) { s.state.Store(int32(v)) }
 //
 // 这是个阻塞方法，会等待 [Server.Close] 执行完之后才返回。
 // 始终返回非空的错误对象，如果是由 [Server.Close] 关闭的，将返回 [http.ErrServerClosed]。
+// 开始服务时会通过 INFO 通道输出当前已注册的路由。
 func (s *Server) Serve() (err error) {
 	if !s.state.CompareAndSwap(int32(Stopped), int32(Running)) {
 		panic("当前状态无法运行")
 	}
+
+	// 启动时显示所有已经注册的路由项
+	info := s.Logs().INFO()
+	info.Buffer(func(b *buffer.Buffer) {
+		b.AppendString(Phrase("registered routes").LocaleString(s.Negotiation().LocalePrinter())).AppendBytes('\n')
+		for router := range s.Routers().Routers() {
+			b.AppendString(router.Name()).AppendBytes('\n')
+			for pattern, methods := range router.Routes() {
+				b.AppendString("\t[").AppendString(strings.Join(methods, ", ")).AppendString("] ").
+					AppendString(pattern).AppendBytes('\n')
+			}
+		}
+	})
 
 	err = s.startup.Serve(s)
 

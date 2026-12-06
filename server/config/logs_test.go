@@ -8,7 +8,8 @@ import (
 	"testing"
 
 	"github.com/issue9/assert/v6"
-	"github.com/issue9/logs/v7"
+	"github.com/issue9/logs/v8"
+	"github.com/issue9/logs/v8/handlers"
 )
 
 func TestLogsConfig_build(t *testing.T) {
@@ -21,12 +22,12 @@ func TestLogsConfig_build(t *testing.T) {
 		Equal(conf.Levels, logs.AllLevels()).
 		Empty(conf.Created).Empty(e)
 
-	conf = &logsConfig{Levels: []logs.Level{logs.LevelWarn, logs.LevelError}, Created: logs.NanoLayout}
+	conf = &logsConfig{Levels: []logs.Level{logs.LevelWarn, logs.LevelError}, Created: true}
 	e, f = buildFilter()
 	conf.build(f)
 	a.False(f.HasError()).NotNil(conf.logs).Length(conf.cleanup, 0).
 		Equal(conf.Levels, []logs.Level{logs.LevelWarn, logs.LevelError}).
-		Equal(conf.Created, logs.NanoLayout).
+		True(conf.Created).
 		False(conf.Location).Empty(e)
 }
 
@@ -37,7 +38,7 @@ func TestLogsConfig_buildHandler(t *testing.T) {
 	conf := &logsConfig{}
 	_, f := buildFilter()
 	h, c := conf.buildHandler(f)
-	a.False(f.HasError()).Equal(h, logs.NewNopHandler()).Nil(c)
+	a.False(f.HasError()).Equal(h, handlers.NewNop()).Nil(c)
 
 	// len(Handlers) == 1
 	conf = &logsConfig{
@@ -48,7 +49,7 @@ func TestLogsConfig_buildHandler(t *testing.T) {
 	}
 	_, f = buildFilter()
 	h, c = conf.buildHandler(f)
-	a.False(f.HasError()).NotNil(h).NotEqual(h, logs.NewNopHandler()).NotNil(c)
+	a.False(f.HasError()).NotNil(h).NotEqual(h, handlers.NewNop()).NotNil(c)
 
 	// len(Handlers) > 1
 	conf = &logsConfig{
@@ -60,7 +61,7 @@ func TestLogsConfig_buildHandler(t *testing.T) {
 	}
 	_, f = buildFilter()
 	h, c = conf.buildHandler(f)
-	a.False(f.HasError()).NotNil(h).NotEqual(h, logs.NewNopHandler()).NotNil(c)
+	a.False(f.HasError()).NotNil(h).NotEqual(h, handlers.NewNop()).NotNil(c)
 }
 
 func TestNewTermHandler(t *testing.T) {

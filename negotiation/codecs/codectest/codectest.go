@@ -14,7 +14,8 @@ import (
 	"github.com/issue9/assert/v6"
 	"github.com/issue9/cache/drivers/memory"
 	"github.com/issue9/config"
-	"github.com/issue9/logs/v7"
+	"github.com/issue9/logs/v8"
+	"github.com/issue9/logs/v8/handlers"
 	"github.com/issue9/mux/v10/header"
 	"github.com/issue9/mux/v10/types"
 	"golang.org/x/text/language"
@@ -34,7 +35,7 @@ var inst = &web.Problem{
 func Test(a *assert.Assertion, codec web.Codec) {
 	ts := startuptest.NewTestServerStartup(a)
 	conf := config.Dir(nil, "./")
-	log := logs.New(logs.NewNopHandler())
+	log := logs.New(handlers.NewNop())
 	unique := func() string { return "" }
 	cc := memory.New()
 	nego := web.NewNegotiation(language.SimplifiedChinese, conf)

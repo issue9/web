@@ -8,7 +8,8 @@ import (
 	"os"
 
 	"github.com/issue9/assert/v6"
-	"github.com/issue9/logs/v7"
+	"github.com/issue9/logs/v8"
+	"github.com/issue9/logs/v8/handlers"
 
 	"github.com/issue9/web"
 	"github.com/issue9/web/server"
@@ -18,7 +19,10 @@ import (
 func newTestServer(a *assert.Assertion) (*web.Server, startuptest.Startup) {
 	startup := startuptest.NewHTTPServerStartup(a, false)
 	srv, err := server.NewHTTP("test", "1.0.0", &server.Options{
-		Logs:    logs.New(logs.NewTermHandler(os.Stderr, nil), logs.WithLevels(logs.AllLevels()...), logs.WithLocation(true), logs.WithCreated(logs.NanoLayout)),
+		Logs: logs.New(
+			handlers.NewTerm(os.Stderr, nil, logs.NanoLayout),
+			logs.WithLevels(logs.AllLevels()...), logs.WithLocation(true), logs.WithCreated(true),
+		),
 		Startup: startup,
 	})
 

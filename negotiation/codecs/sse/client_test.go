@@ -13,7 +13,8 @@ import (
 	"time"
 
 	"github.com/issue9/assert/v6"
-	"github.com/issue9/logs/v7"
+	"github.com/issue9/logs/v8"
+	"github.com/issue9/logs/v8/handlers"
 	"golang.org/x/text/language"
 
 	"github.com/issue9/web"
@@ -62,7 +63,7 @@ func TestOnMessage(t *testing.T) {
 	s, err := server.NewHTTP("test", "1.0.0", &server.Options{
 		Startup:     ts,
 		Negotiation: web.NewNegotiation(language.SimplifiedChinese, nil).AddMediaType(mt),
-		Logs:        logs.New(logs.NewTermHandler(os.Stderr, nil), logs.WithCreated(logs.MicroLayout)),
+		Logs:        logs.New(handlers.NewTerm(os.Stderr, nil, logs.MicroLayout), logs.WithCreated(true)),
 	})
 	a.NotError(err).NotNil(s)
 	e := NewServer[int64](s, 50*time.Millisecond, 5*time.Second, 10, web.StringPhrase("sse"))

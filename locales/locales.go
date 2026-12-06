@@ -13,6 +13,7 @@ import (
 	cache "github.com/issue9/cache/locales"
 	config "github.com/issue9/config/locales"
 	"github.com/issue9/localeutil"
+	logs "github.com/issue9/logs/v8/locales"
 	messages "github.com/issue9/messages/locales"
 	scheduled "github.com/issue9/scheduled/locales"
 )
@@ -31,6 +32,7 @@ var Locales = []fs.FS{
 	config.Locales,
 	cache.Locales,
 	scheduled.Locales,
+	logs.Locales,
 	locales,
 }
 

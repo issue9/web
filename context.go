@@ -14,7 +14,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/issue9/logs/v7"
 	"github.com/issue9/mux/v10/header"
 	"github.com/issue9/mux/v10/types"
 	"golang.org/x/text/encoding"
@@ -71,7 +70,7 @@ type Context struct {
 	// 这是比 [context.Value] 更经济的变量传递方式，但是这并不是协程安全的。
 	vars map[any]any
 
-	logs *AttrLogs
+	logs *Logs
 }
 
 func parseHeaderErr(header string, err error) LocaleStringer {
@@ -96,22 +95,22 @@ func (s *Server) errorPage(w http.ResponseWriter, id problems.ID) {
 func (s *Server) NewContext(w http.ResponseWriter, r *http.Request, route *types.Route) *Context {
 	id := r.Header.Get(s.requestIDKey)
 
-	warn := func() logs.Recorder { // 根据 id 是否为空返回不同的日志对象
+	warn := func(ls LocaleStringer) { // 根据 id 是否为空返回不同的日志对象
 		if id != "" {
-			return s.Logs().WARN().With(s.requestIDKey, id)
+			s.Logs().WARN().NewRecord().With(s.requestIDKey, id).LocaleString(ls)
 		}
-		return s.Logs().WARN()
+		s.Logs().WARN().LocaleString(ls)
 	}
 
 	h := r.Header.Get(header.Accept)
 	outputMediaType, err := s.nego.Accept(h) // h 空值相当于 */*，如果正确设置，肯定不会返回 nil。
 	if err != nil {
-		warn().LocaleString(parseHeaderErr(header.Accept, err))
+		warn(parseHeaderErr(header.Accept, err))
 		s.errorPage(w, problems.NotAcceptable)
 		return nil
 	}
 	if outputMediaType == nil {
-		warn().LocaleString(Phrase("not found serialization for %s", h))
+		warn(Phrase("not found serialization for %s", h))
 		s.errorPage(w, problems.NotAcceptable)
 		return nil
 	}
@@ -119,7 +118,7 @@ func (s *Server) NewContext(w http.ResponseWriter, r *http.Request, route *types
 	var outputCompressor negotiation.Compressor
 	if s.nego.CanCompress() {
 		if outputCompressor, err = s.nego.AcceptEncoding(outputMediaType.Name(), r.Header.Get(header.AcceptEncoding)); err != nil {
-			warn().LocaleString(parseHeaderErr(header.AcceptEncoding, err))
+			warn(parseHeaderErr(header.AcceptEncoding, err))
 			s.errorPage(w, problems.NotAcceptable)
 			return nil
 		}
@@ -129,7 +128,7 @@ func (s *Server) NewContext(w http.ResponseWriter, r *http.Request, route *types
 	var inputCharset encoding.Encoding
 	if h = r.Header.Get(header.ContentType); h != "" {
 		if inputMediaType, inputCharset, err = s.nego.ContentType(h, r.Method); err != nil {
-			warn().LocaleString(parseHeaderErr(header.ContentType, err))
+			warn(parseHeaderErr(header.ContentType, err))
 			s.errorPage(w, problems.UnsupportedMediaType)
 			return nil
 		}
@@ -139,7 +138,7 @@ func (s *Server) NewContext(w http.ResponseWriter, r *http.Request, route *types
 	var inputEncoding io.ReadCloser
 	if h = r.Header.Get(header.ContentEncoding); h != "" {
 		if inputEncoding, err = s.nego.ContentEncoding(h, inputReader); err != nil {
-			warn().LocaleString(parseHeaderErr(header.ContentEncoding, err))
+			warn(parseHeaderErr(header.ContentEncoding, err))
 			s.errorPage(w, problems.UnsupportedMediaType)
 			return nil
 		}
@@ -329,7 +328,7 @@ func (ctx *Context) freeContext() {
 	// 以下开始回收内存
 	ctx.cancel()
 
-	logs.FreeAttrLogs(ctx.logs)
+	ctx.logs.Free()
 	contextPool.Put(ctx)
 }
 
@@ -349,7 +348,7 @@ func (ctx *Context) ClientIP() string { return qheader.ClientIP(ctx.Request()) }
 // Logs 返回日志操作对象
 //
 // 当前返回实例的日志输出时会带上当前请求的 [Context.ID] 作为额外参数。
-func (ctx *Context) Logs() *AttrLogs { return ctx.logs }
+func (ctx *Context) Logs() *Logs { return ctx.logs }
 
 func (ctx *Context) IsXHR() bool {
 	return strings.ToLower(ctx.Request().Header.Get(header.XRequestedWith)) == "xmlhttprequest"

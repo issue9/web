@@ -9,7 +9,8 @@ import (
 	"testing"
 
 	"github.com/issue9/assert/v6"
-	"github.com/issue9/logs/v7"
+	"github.com/issue9/logs/v8"
+	"github.com/issue9/logs/v8/handlers"
 	"github.com/issue9/mux/v10/header"
 	"golang.org/x/text/language"
 
@@ -26,7 +27,7 @@ func newServer(a *assert.Assertion, lang string, h *html.HTML) (*web.Server, sta
 	s, err := server.NewHTTP("test", "1.0.0", &server.Options{
 		Startup:     ts,
 		Negotiation: web.NewNegotiation(language.MustParse(lang), nil).AddMediaType(mt),
-		Logs:        logs.New(logs.NewTermHandler(os.Stderr, nil)),
+		Logs:        logs.New(handlers.NewTerm(os.Stderr, nil, "")),
 	})
 	a.NotError(err).NotNil(s)
 

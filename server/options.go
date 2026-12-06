@@ -17,7 +17,8 @@ import (
 	"github.com/issue9/cache/drivers/memory"
 	"github.com/issue9/config"
 	"github.com/issue9/localeutil"
-	"github.com/issue9/logs/v7"
+	"github.com/issue9/logs/v8"
+	"github.com/issue9/logs/v8/handlers"
 	"github.com/issue9/mux/v10/header"
 	"github.com/issue9/unique/v2"
 
@@ -162,7 +163,7 @@ func sanitizeOptions(o *Options, t int) (*Options, error) {
 	}
 
 	if o.Logs == nil {
-		o.Logs = logs.New(logs.NewNopHandler())
+		o.Logs = logs.New(handlers.NewNop())
 	}
 
 	if o.RequestIDKey == "" {
