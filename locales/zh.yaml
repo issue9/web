@@ -293,6 +293,9 @@ messages:
 - key: refresh micro services for gateway %s
   message:
     msg: 为网关 %s 刷新微服务
+- key: registered routes
+  message:
+    msg: 已注册路由
 - key: scheduler jobs
   message:
     msg: 计划任务

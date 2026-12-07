@@ -277,6 +277,9 @@ messages:
 - key: refresh micro services for gateway %s
   message:
     msg: refresh micro services for gateway %s
+- key: registered routes
+  message:
+    msg: registered routes
 - key: scheduler jobs
   message:
     msg: scheduler jobs

@@ -138,6 +138,7 @@ func init() {
 	RegisterLogsHandler(newFileLogsHandler, "file")
 	RegisterLogsHandler(newTermLogsHandler, "term")
 	RegisterLogsHandler(newSMTPLogsHandler, "smtp")
+	RegisterLogsHandler(newSystemLogsHandler, "system")
 
 	// RegisterCache
 

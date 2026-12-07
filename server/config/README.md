@@ -36,11 +36,11 @@
 | JSON | YAML | XML | TOML | 类型 | 描述 |
 |------|------|-----|------|------------------|------------------|
 | location,omitempty | location,omitempty | location,attr,omitempty | location,omitempty | bool | 是否在日志中显示调用位置<br /> |
-| created,omitempty | created,omitempty | created,omitempty | created,omitempty | string | 日志显示的时间格式<br />Go 的时间格式字符串，如果为空表示不显示；<br /> |
+| created,omitempty | created,omitempty | created,attr,omitempty | created,omitempty | bool | 日志显示的时间格式<br />Go 的时间格式字符串，如果为空表示不显示；<br /> |
 | levels,omitempty | levels,omitempty | levels&gt;level,omitempty | levels,omitempty | [logs.Level](#logslevel) | 允许开启的通道<br />为空表示采用 \[logs.AllLevels]<br /> |
 | std,omitempty | std,omitempty | std,attr,omitempty | std,omitempty | bool | 是否接管标准库的日志<br /> |
 | stackError,omitempty | stackError,omitempty | stackError,attr,omitempty | stackError,omitempty | bool | 是否显示错误日志的调用堆栈<br /> |
-| handlers | handlers | handlers&gt;handler | handlers | [logHandlerConfig](#loghandlerconfig) | 日志输出对象的配置<br />为空表示 \[logs.NewNopHandler] 返回的对象。<br /> |
+| handlers | handlers | handlers&gt;handler | handlers | [logHandlerConfig](#loghandlerconfig) | 日志输出对象的配置<br />为空表示 \[handlers.NewNop] 返回的对象。<br /> |
 
 
 
@@ -57,8 +57,8 @@
 | JSON | YAML | XML | TOML | 类型 | 描述 |
 |------|------|-----|------|------------------|------------------|
 | levels,omitempty | levels,omitempty | level,omitempty | levels,omitempty | [logs.Level](#logslevel) | 当前 Handler 支持的通道<br />为空表示采用 \[logsConfig.Levels] 的值。<br /> |
-| type | type | type,attr | type | string | Handler 的类型<br />可通过 \[RegisterLogsHandler] 方法注册，默认包含了以下几个：<br />  - file 输出至文件<br />  - smtp 邮件发送的日志<br />  - term 输出至终端<br /> |
-| args,omitempty | args,omitempty | args&gt;arg,omitempty | args,omitempty | string | 当前日志的初始化参数<br />根据以上的 type 不同而不同：<br />### file: {#hdr-file_}<br />	0: 保存目录；<br />	1: 文件格式，可以包含 Go 的时间格式化字符，以 %i 作为同名文件时的序列号；<br />	2: 文件的最大尺寸，单位 byte；<br />	3: 文件的格式，默认为 text，还可选为 json；<br />### smtp: {#hdr-smtp_}<br />	0: 账号；<br />	1: 密码；<br />	2: 主题；<br />	3: 为 smtp 的主机地址，需要带上端口号；<br />	4: 接收邮件列表；<br />	5: 文件的格式，默认为 text，还可选为 json；<br />### term {#hdr-term}<br />	0: 输出的终端，可以是 stdout 或 stderr；<br />	1-7: Level 以及对应的字符颜色，格式：erro:blue，可用颜色：<br />	 - default 默认；<br />	 - black 黑；<br />	 - red 红；<br />	 - green 绿；<br />	 - yellow 黄；<br />	 - blue 蓝；<br />	 - magenta 洋红；<br />	 - cyan 青；<br />	 - white 白；<br /> |
+| type | type | type,attr | type | string | Handler 的类型<br />可通过 \[RegisterLogsHandler] 方法注册，默认包含了以下几个：<br />  - file 输出至文件；<br />  - smtp 邮件发送的日志；<br />  - term 输出至终端；<br />  - system 写入系统日志，该值暂时不支持 macOS 和 plan9，在这两个系统下请勿配置此项，否则可能 panic。<br /> |
+| args,omitempty | args,omitempty | args&gt;arg,omitempty | args,omitempty | string | 当前日志的初始化参数<br />根据以上的 type 不同而不同：<br />### file: {#hdr-file_}<br />	0: 保存目录；<br />	1: 文件名的前缀部分；<br />	2： 文件的扩展名部分，可以不包含点；<br />	3: 文件的最大尺寸，单位 byte；<br />	4: 文件的格式，默认为 text，还可选为 json；<br />### smtp: {#hdr-smtp_}<br />	0: 账号；<br />	1: 密码；<br />	2: 主题；<br />	3: 为 smtp 的主机地址，需要带上端口号；<br />	4: 接收邮件列表；<br />	5: 文件的格式，默认为 text，还可选为 json；<br />### term {#hdr-term}<br />	0: 输出的终端，可以是 stdout 或 stderr；<br />	1-7: Level 以及对应的字符颜色，格式：erro:blue，可用颜色：<br />	 - default 默认；<br />	 - black 黑；<br />	 - red 红；<br />	 - green 绿；<br />	 - yellow 黄；<br />	 - blue 蓝；<br />	 - magenta 洋红；<br />	 - cyan 青；<br />	 - white 白；<br />### system {#hdr-system}<br />	没有参数<br /> |
 
 
 

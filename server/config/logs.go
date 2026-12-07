@@ -66,9 +66,10 @@ type logHandlerConfig struct {
 	// Handler 的类型
 	//
 	// 可通过 [RegisterLogsHandler] 方法注册，默认包含了以下几个：
-	//  - file 输出至文件
-	//  - smtp 邮件发送的日志
-	//  - term 输出至终端
+	//  - file 输出至文件；
+	//  - smtp 邮件发送的日志；
+	//  - term 输出至终端；
+	//  - system 写入系统日志，该值暂时不支持 macOS 和 plan9，在这两个系统下请勿配置此项，否则可能 panic。
 	Type string `xml:"type,attr" yaml:"type" json:"type" toml:"type"`
 
 	// 当前日志的初始化参数
@@ -105,6 +106,10 @@ type logHandlerConfig struct {
 	//   - magenta 洋红；
 	//   - cyan 青；
 	//   - white 白；
+	//
+	// # system
+	//
+	//  没有参数
 	Args []string `xml:"args>arg,omitempty" yaml:"args,omitempty" json:"args,omitempty" toml:"args,omitempty"`
 }
 
@@ -297,4 +302,8 @@ func newTermLogsHandler(args []string, f *filter.Filter) (logs.Handler, func() e
 	}
 
 	return handlers.NewTerm(w, cs, ""), nil
+}
+
+func newSystemLogsHandler(_ []string, _ *filter.Filter) (logs.Handler, func() error) {
+	return handlers.NewSystem(), nil
 }
