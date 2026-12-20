@@ -5,6 +5,7 @@
 package config
 
 import (
+	"fmt"
 	"io"
 	"os"
 	"strconv"
@@ -25,12 +26,20 @@ import (
 // LogsHandlerBuilder 构建 [logs.Handler] 的方法
 type LogsHandlerBuilder = func(args []string, f *filter.Filter) (h logs.Handler, close func() error)
 
+type LogsErrHandlerBuilder = func() logs.ErrorHandler
+
 type logsConfig struct {
 	// 是否在日志中显示调用位置
 	Location bool `xml:"location,attr,omitempty" json:"location,omitempty" yaml:"location,omitempty" toml:"location,omitempty"`
 
 	// 日志显示的时间格式
 	Created bool `xml:"created,attr,omitempty" json:"created,omitempty" yaml:"created,omitempty" toml:"created,omitempty"`
+
+	// 指定日志出错时的处理方法
+	//
+	// 可通过 [RegisterLogsErrorHandler] 方法注册，默认包含以下几个：
+	//  - stderr 将错误信息输出到控制台 stderr；
+	ErrHandler string `xml:"errHandler,attr,omitempty" json:"errHandler,omitempty" yaml:"errHandler,omitempty" toml:"errHandler,omitempty"`
 
 	// 允许开启的通道
 	//
@@ -152,6 +161,14 @@ func (conf *logsConfig) build(f *filter.Filter) {
 	}
 	if len(conf.Levels) > 0 {
 		o = append(o, logs.WithLevels(conf.Levels...))
+	}
+
+	if conf.ErrHandler != "" {
+		eh, found := logErrHandlerFactory.get(conf.ErrHandler)
+		if !found {
+			f.AddReason("ErrHandler", locales.NotFound)
+		}
+		o = append(o, logs.WithErrorHandler(eh()))
 	}
 
 	h, c := conf.buildHandler(f)
@@ -306,4 +323,8 @@ func newTermLogsHandler(args []string, f *filter.Filter) (logs.Handler, func() e
 
 func newSystemLogsHandler(_ []string, _ *filter.Filter) (logs.Handler, func() error) {
 	return system.New(), nil
+}
+
+func newStderrLogsErrorHandler() logs.ErrorHandler {
+	return func(msg any) { fmt.Fprint(os.Stderr, msg) }
 }

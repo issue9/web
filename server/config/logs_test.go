@@ -22,7 +22,7 @@ func TestLogsConfig_build(t *testing.T) {
 		Equal(conf.Levels, logs.AllLevels()).
 		Empty(conf.Created).Empty(e)
 
-	conf = &logsConfig{Levels: []logs.Level{logs.LevelWarn, logs.LevelError}, Created: true}
+	conf = &logsConfig{Levels: []logs.Level{logs.LevelWarn, logs.LevelError}, Created: true, ErrHandler: "stderr"}
 	e, f = buildFilter()
 	conf.build(f)
 	a.False(f.HasError()).NotNil(conf.logs).Length(conf.cleanup, 0).

@@ -241,6 +241,7 @@ func (s *Server) Serve() (err error) {
 
 	s.services.waitExit() // 这个要等待 done 才能触发
 
+	s.Logs().Free() // 最后才释放日志对象
 	return err
 }
 

@@ -61,7 +61,9 @@ func (r *register[T]) get(name string) (T, bool) {
 // 以下为所有 register 的实例化类型及关联的操作
 
 var (
-	logHandlersFactory    = newRegister[LogsHandlerBuilder]()
+	logHandlersFactory   = newRegister[LogsHandlerBuilder]()
+	logErrHandlerFactory = newRegister[LogsErrHandlerBuilder]()
+
 	cacheFactory          = newRegister[CacheBuilder]()
 	compressorFactory     = newRegister[negotiation.Compressor]()
 	idGeneratorFactory    = newRegister[IDGeneratorBuilder]()
@@ -83,6 +85,13 @@ type IDGeneratorBuilder = func() (f func() string, s web.ServiceFunc)
 // name 为缓存的名称，这将在配置文件中被引用，如果存在同名，则会覆盖。
 func RegisterLogsHandler(b LogsHandlerBuilder, name ...string) {
 	logHandlersFactory.register(b, name...)
+}
+
+// RegisterLogsErrorHandler 注册日志的错误处理方法
+//
+// name 为缓存的名称，这将在配置文件中被引用，如果存在同名，则会覆盖。
+func RegisterLogsErrorHandler(b LogsErrHandlerBuilder, name ...string) {
+	logErrHandlerFactory.register(b, name...)
 }
 
 // RegisterCache 注册新的缓存方式
@@ -135,6 +144,10 @@ func init() {
 	RegisterLogsHandler(newTermLogsHandler, "term")
 	RegisterLogsHandler(newSMTPLogsHandler, "smtp")
 	RegisterLogsHandler(newSystemLogsHandler, "system")
+
+	// RegisterLogsErrorHandler
+
+	RegisterLogsErrorHandler(newStderrLogsErrorHandler, "stderr")
 
 	// RegisterCache
 

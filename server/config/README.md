@@ -37,6 +37,7 @@
 |------|------|-----|------|------------------|------------------|
 | location,omitempty | location,omitempty | location,attr,omitempty | location,omitempty | bool | 是否在日志中显示调用位置<br /> |
 | created,omitempty | created,omitempty | created,attr,omitempty | created,omitempty | bool | 日志显示的时间格式<br /> |
+| errHandler,omitempty | errHandler,omitempty | errHandler,attr,omitempty | errHandler,omitempty | string | 指定日志出错时的处理方法<br />可通过 \[RegisterLogsErrorHandler] 方法注册，默认包含以下几个：<br />  - stderr 将错误信息输出到控制台 stderr；<br /> |
 | levels,omitempty | levels,omitempty | levels&gt;level,omitempty | levels,omitempty | [logs.Level](#logslevel) | 允许开启的通道<br />为空表示采用 \[logs.AllLevels]<br /> |
 | std,omitempty | std,omitempty | std,attr,omitempty | std,omitempty | bool | 是否接管标准库的日志<br /> |
 | stackError,omitempty | stackError,omitempty | stackError,attr,omitempty | stackError,omitempty | bool | 是否显示错误日志的调用堆栈<br /> |
