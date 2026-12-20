@@ -91,6 +91,9 @@ type configOf[T comparable] struct {
 	//  - json 支持 .json 后缀名的文件
 	//  - toml 支持 .toml 后缀名的文件
 	//  - jsonc 支持 .jsonc 后缀名的文件
+	//  - hjson 支持 .hjson 后缀名的文件
+	//  - huml 支持 .huml 后缀名的文件
+	//  - kdl 支持 .kdl 后缀名的文件
 	//
 	// 如果为空，表示支持以上所有格式。
 	FileSerializers []string `yaml:"fileSerializers,omitempty" json:"fileSerializers,omitempty" xml:"fileSerializers>fileSerializer,omitempty" toml:"fileSerializers,omitempty"`
@@ -186,7 +189,12 @@ func Load[T comparable](configDir, filename string) (*server.Options, T, error) 
 			return nil, zero, nil
 		}
 
-		return &server.Options{Negotiation: web.NewNegotiation(tag, config.Dir(nil, configDir))}, zero, nil
+		conf, err := config.Dir(nil, configDir)
+		if err != nil {
+			return nil, zero, err
+		}
+
+		return &server.Options{Negotiation: web.NewNegotiation(tag, conf)}, zero, nil
 	}
 
 	conf, err := loadConfigOf[T](configDir, filename)

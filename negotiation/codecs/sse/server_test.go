@@ -34,7 +34,7 @@ func TestServer(t *testing.T) {
 		Startup:     ts,
 		Negotiation: web.NewNegotiation(language.SimplifiedChinese, nil).AddMediaType(mt),
 		Logs: logs.New(
-			handlers.NewTerm(os.Stderr, nil, logs.MicroLayout),
+			handlers.NewTerm(os.Stderr, handlers.WithTermTimeLayout(logs.MicroLayout)),
 			logs.WithCreated(true),
 			logs.WithLevels(logs.AllLevels()...),
 		),

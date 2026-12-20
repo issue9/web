@@ -10,7 +10,6 @@ import (
 	"encoding/json/v2"
 	"strconv"
 
-	"github.com/goccy/go-yaml"
 	"github.com/issue9/mux/v10/header"
 
 	"github.com/issue9/web"
@@ -40,11 +39,11 @@ func (r *renderer[T]) MarshalJSON() ([]byte, error) {
 	return json.Marshal(r.obj)
 }
 
-func (r *renderer[T]) MarshalYAML() ([]byte, error) {
+func (r *renderer[T]) MarshalYAML() (any, error) {
 	if r.ref != nil {
-		return yaml.Marshal(r.ref)
+		return r.ref, nil
 	}
-	return yaml.Marshal(r.obj)
+	return r.obj, nil
 }
 
 func (o *openAPIRenderer) MarshalHTML() (name string, data any) {

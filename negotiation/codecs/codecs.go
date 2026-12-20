@@ -13,7 +13,7 @@ import (
 	"io"
 
 	"github.com/fxamacker/cbor/v2"
-	"github.com/goccy/go-yaml"
+	"go.yaml.in/yaml/v4"
 
 	"github.com/issue9/web"
 	"github.com/issue9/web/negotiation"

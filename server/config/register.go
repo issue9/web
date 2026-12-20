@@ -8,15 +8,12 @@ import (
 	"compress/flate"
 	"compress/gzip"
 	"compress/lzw"
-	"encoding/xml"
 	"fmt"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/BurntSushi/toml"
 	"github.com/andybalholm/brotli"
-	"github.com/goccy/go-yaml"
 	"github.com/issue9/cache"
 	"github.com/issue9/cache/drivers/memcache"
 	"github.com/issue9/cache/drivers/memory"
@@ -30,7 +27,6 @@ import (
 	"github.com/issue9/web/negotiation/codecs"
 	"github.com/issue9/web/negotiation/codecs/form"
 	"github.com/issue9/web/negotiation/compressors"
-	"github.com/issue9/web/server"
 	"github.com/issue9/web/server/registry"
 )
 
@@ -113,7 +109,7 @@ func RegisterCodec(mt web.Codec, name string) { codecFactory.register(mt, name) 
 //
 // name 为当前数据的名称，这将在配置文件中被引用，如果存在同名，则会覆盖；
 // ext 为文件的扩展名；
-func RegisterFileSerializer(name string, m config.MarshalFunc, u config.UnmarshalFunc, ext ...string) {
+func RegisterFileSerializer(name string, s config.Serializer, ext ...string) {
 	for _, e := range ext {
 		for k, s := range fileSerializerFactory.items {
 			if slices.Contains(s.exts, e) {
@@ -121,7 +117,7 @@ func RegisterFileSerializer(name string, m config.MarshalFunc, u config.Unmarsha
 			}
 		}
 	}
-	fileSerializerFactory.register(fileSerializer{marshal: m, unmarshal: u, exts: ext}, name)
+	fileSerializerFactory.register(fileSerializer{s: s, exts: ext}, name)
 }
 
 func RegisterStrategy(f StrategyBuilder, name string) { strategyFactory.register(f, name) }
@@ -194,11 +190,14 @@ func init() {
 
 	// RegisterFileSerializer
 
-	RegisterFileSerializer("json", server.JSONMarshal, server.JSONUnmarshal, ".json")
-	RegisterFileSerializer("xml", xml.Marshal, xml.Unmarshal, ".xml")
-	RegisterFileSerializer("yaml", yaml.Marshal, yaml.Unmarshal, ".yaml", ".yml")
-	RegisterFileSerializer("toml", toml.Marshal, toml.Unmarshal, ".toml")
-	RegisterFileSerializer("jsonc", server.JSONCMarshal, server.JSONCUnmarshal, ".jsonc")
+	RegisterFileSerializer("json", config.JSON(), ".json")
+	RegisterFileSerializer("xml", config.XML(), ".xml")
+	RegisterFileSerializer("yaml", config.YAML(), ".yaml", ".yml")
+	RegisterFileSerializer("toml", config.TOML(), ".toml")
+	RegisterFileSerializer("jsonc", config.JSONC(), ".jsonc")
+	RegisterFileSerializer("hjson", config.HJSON(), ".hjson")
+	RegisterFileSerializer("kdl", config.KDL(), ".kdl")
+	RegisterFileSerializer("huml", config.HUML(), ".huml")
 
 	// micro
 

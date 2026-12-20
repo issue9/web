@@ -5,11 +5,9 @@
 package locale
 
 import (
-	"encoding/xml"
 	"os"
 	"testing"
 
-	"github.com/goccy/go-yaml"
 	"github.com/issue9/assert/v6"
 	"github.com/issue9/config"
 	"golang.org/x/text/language"
@@ -19,9 +17,9 @@ import (
 
 func TestLoad(t *testing.T) {
 	a := assert.New(t, false)
-	s := make(config.Serializer, 2)
-	s.Add(xml.Marshal, xml.Unmarshal, ".xml").
-		Add(yaml.Marshal, yaml.Unmarshal, ".yaml", ".yml")
+	s := make(config.Serializers, 2)
+	s.Add(config.XML(), ".xml").
+		Add(config.YAML(), ".yaml", ".yml")
 
 	b := catalog.NewBuilder()
 	a.NotError(Load(s, b, "*.yaml", os.DirFS("./testdata")))

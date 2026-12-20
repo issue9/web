@@ -5,7 +5,6 @@
 package startuptest
 
 import (
-	"encoding/xml"
 	"net/http"
 	"time"
 
@@ -25,8 +24,8 @@ import (
 )
 
 func newServer(a *assert.Assertion, ts Startup) *web.Server {
-	ser := make(config.Serializer, 4)
-	ser.Add(xml.Marshal, xml.Unmarshal, ".xml")
+	ser := make(config.Serializers, 4)
+	ser.Add(config.XML(), ".xml")
 	conf, err := config.BuildDir(ser, "@.config")
 	a.NotError(err).NotNil(conf)
 

@@ -45,7 +45,7 @@ func (m Map) LocaleString(p *localeutil.Printer) string {
 
 	keys := slices.Collect(maps.Keys(m))
 	slices.Sort(keys)
-	sb := errwrap.StringBuilder{}
+	sb := errwrap.NewStringsBuilder()
 
 	for _, k := range keys {
 		sb.WString(k).WByte(':')
@@ -55,5 +55,5 @@ func (m Map) LocaleString(p *localeutil.Printer) string {
 		sb.WByte('\n')
 	}
 
-	return sb.String()
+	return sb.Writer.String()
 }

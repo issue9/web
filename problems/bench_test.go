@@ -9,8 +9,8 @@ import (
 	"testing"
 
 	"github.com/fxamacker/cbor/v2"
-	"github.com/goccy/go-yaml"
 	"github.com/issue9/assert/v6"
+	"go.yaml.in/yaml/v4"
 )
 
 type object struct {

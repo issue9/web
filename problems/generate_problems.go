@@ -35,7 +35,7 @@ func main() {
 		panic(err)
 	}
 
-	buf := &errwrap.Buffer{}
+	buf := errwrap.NewBytesBuffer()
 	buf.WString(status.FileHeader).
 		WString("package ").WString(pkgName).WString("\n\n").
 		WString("import (\n").
@@ -75,13 +75,13 @@ func main() {
 		panic(buf.Err)
 	}
 
-	if err = codegen.Dump(filename, buf.Bytes(), fs.ModePerm); err != nil {
+	if err = codegen.Dump(filename, buf.Writer.Bytes(), fs.ModePerm); err != nil {
 		panic(err)
 	}
 }
 
 // 输出变量名以及对应的值
-func makeID(buf *errwrap.Buffer, kvs []status.Status, ianaSize int) {
+func makeID(buf *errwrap.BytesBuffer, kvs []status.Status, ianaSize int) {
 	buf.WString(`const AboutBlank = "about:blank"`).WString("\n\n")
 
 	buf.WString("var(\n")
@@ -100,7 +100,7 @@ func makeID(buf *errwrap.Buffer, kvs []status.Status, ianaSize int) {
 }
 
 // 生成 initProblems 方法
-func makeInitProblems(buf *errwrap.Buffer, kvs []status.Status, ianaRecords [][]string, ianaSize int) error {
+func makeInitProblems(buf *errwrap.BytesBuffer, kvs []status.Status, ianaRecords [][]string, ianaSize int) error {
 	buf.WString("func(p*Problems[T]) initProblems(){")
 
 	// 标准状态码对应的 problem
@@ -137,7 +137,7 @@ func makeInitProblems(buf *errwrap.Buffer, kvs []status.Status, ianaRecords [][]
 }
 
 // 生成 problemStatuses 变量
-func makeStatuses(buf *errwrap.Buffer, kvs []status.Status, ianaSize int) {
+func makeStatuses(buf *errwrap.BytesBuffer, kvs []status.Status, ianaSize int) {
 	buf.WString("var problemStatuses=map[int]ID{\n")
 
 	for _, item := range kvs[:len(kvs)-ianaSize] {

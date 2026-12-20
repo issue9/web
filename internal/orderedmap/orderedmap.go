@@ -10,8 +10,8 @@ import (
 	"iter"
 	"slices"
 
-	"github.com/goccy/go-yaml"
 	"github.com/issue9/errwrap"
+	"go.yaml.in/yaml/v4"
 )
 
 // OrderedMap 键名类型为 string 的有序 map
@@ -75,7 +75,7 @@ func (m *OrderedMap[V]) MarshalJSON() ([]byte, error) {
 		return []byte("null"), nil
 	}
 
-	w := &errwrap.Buffer{}
+	w := errwrap.NewBytesBuffer()
 	w.WByte('{')
 	for index, key := range m.ordered {
 		if index > 0 {
@@ -91,15 +91,15 @@ func (m *OrderedMap[V]) MarshalJSON() ([]byte, error) {
 	}
 	w.WByte('}')
 
-	return w.Bytes(), nil
+	return w.Writer.Bytes(), nil
 }
 
-func (m *OrderedMap[V]) MarshalYAML() ([]byte, error) {
+func (m *OrderedMap[V]) MarshalYAML() (any, error) {
 	if m == nil || m.items == nil {
-		return []byte("null"), nil
+		return "null", nil
 	}
 
-	w := &errwrap.Buffer{}
+	w := errwrap.NewBytesBuffer()
 	for _, key := range m.ordered {
 		w.WString(key).WByte(':')
 		bs, err := yaml.Marshal(m.items[key])
@@ -109,5 +109,5 @@ func (m *OrderedMap[V]) MarshalYAML() ([]byte, error) {
 		w.WBytes(bs)
 	}
 
-	return w.Bytes(), nil
+	return w.Writer.Bytes(), nil
 }

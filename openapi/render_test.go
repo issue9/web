@@ -11,9 +11,9 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/goccy/go-yaml"
 	"github.com/issue9/assert/v6"
 	"github.com/issue9/mux/v10/header"
+	"go.yaml.in/yaml/v4"
 	"golang.org/x/text/language"
 
 	"github.com/issue9/web"
@@ -22,8 +22,8 @@ import (
 )
 
 var (
-	_ json.Marshaler      = &renderer[int]{}
-	_ yaml.BytesMarshaler = &renderer[int]{}
+	_ json.Marshaler = &renderer[int]{}
+	_ yaml.Marshaler = &renderer[int]{}
 )
 
 type object struct { // 被用于多种用途，所以同时带了 XML 和 yaml。
@@ -55,7 +55,7 @@ func TestRenderer(t *testing.T) {
 
 	// YAML
 	bs, err = yaml.Marshal(r)
-	a.NotError(err).Equal(string(bs), "$ref: \"#/components/schemas/ref\"\n")
+	a.NotError(err).Equal(string(bs), "$ref: '#/components/schemas/ref'\n")
 
 	// ref = nil
 

@@ -20,7 +20,7 @@ func newTestServer(a *assert.Assertion) (*web.Server, startuptest.Startup) {
 	startup := startuptest.NewHTTPServerStartup(a, false)
 	srv, err := server.NewHTTP("test", "1.0.0", &server.Options{
 		Logs: logs.New(
-			handlers.NewTerm(os.Stderr, nil, logs.NanoLayout),
+			handlers.NewTerm(os.Stderr, handlers.WithTermTimeLayout(logs.NanoLayout)),
 			logs.WithLevels(logs.AllLevels()...), logs.WithLocation(true), logs.WithCreated(true),
 		),
 		Startup: startup,

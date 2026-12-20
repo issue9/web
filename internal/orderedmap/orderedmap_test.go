@@ -9,13 +9,13 @@ import (
 	"maps"
 	"testing"
 
-	"github.com/goccy/go-yaml"
 	"github.com/issue9/assert/v6"
+	"go.yaml.in/yaml/v4"
 )
 
 var (
-	_ json.Marshaler      = &OrderedMap[int]{}
-	_ yaml.BytesMarshaler = &OrderedMap[int]{}
+	_ json.Marshaler = &OrderedMap[int]{}
+	_ yaml.Marshaler = &OrderedMap[int]{}
 )
 
 func TestOrderedMap(t *testing.T) {
@@ -57,7 +57,7 @@ func TestOrderedMap_Marshal(t *testing.T) {
 
 	t.Run("YAML", func(t *testing.T) {
 		data, err := m.MarshalYAML()
-		a.NotError(err).Equal(string(data), `a:1
+		a.NotError(err).Equal(data, `a:1
 b:2
 c:3
 `)

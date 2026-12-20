@@ -34,7 +34,9 @@ var inst = &web.Problem{
 
 func Test(a *assert.Assertion, codec web.Codec) {
 	ts := startuptest.NewTestServerStartup(a)
-	conf := config.Dir(nil, "./")
+	conf, err := config.Dir(nil, "./")
+	a.NotError(err).NotNil(conf)
+
 	log := logs.New(handlers.NewNop())
 	unique := func() string { return "" }
 	cc := memory.New()

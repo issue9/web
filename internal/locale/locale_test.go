@@ -5,11 +5,9 @@
 package locale
 
 import (
-	"encoding/xml"
 	"os"
 	"testing"
 
-	"github.com/goccy/go-yaml"
 	"github.com/issue9/assert/v6"
 	"github.com/issue9/config"
 	"golang.org/x/text/language"
@@ -65,11 +63,13 @@ func TestLocale_AcceptLanguage(t *testing.T) {
 
 func TestLocale_AcceptLanguageHeader(t *testing.T) {
 	a := assert.New(t, false)
-	s := make(config.Serializer, 2)
-	s.Add(xml.Marshal, xml.Unmarshal, ".xml")
-	s.Add(yaml.Marshal, yaml.Unmarshal, ".yaml", ".yml")
+	s := make(config.Serializers, 2)
+	s.Add(config.XML(), ".xml")
+	s.Add(config.YAML(), ".yaml", ".yml")
 
-	l := New(language.SimplifiedChinese, config.Dir(s, "./"))
+	conf, err := config.Dir(s, "./")
+	a.NotError(err).NotNil(conf)
+	l := New(language.SimplifiedChinese, conf)
 	a.StrictEqual(l.AcceptLanguageHeader(), "zh-Hans")
 
 	a.NotError(l.LoadMessages("*.yaml", os.DirFS("./testdata"))).
@@ -81,11 +81,13 @@ func TestLocale_AcceptLanguageHeader(t *testing.T) {
 
 func TestLocale_NewPrinter(t *testing.T) {
 	a := assert.New(t, false)
-	s := make(config.Serializer, 2)
-	s.Add(xml.Marshal, xml.Unmarshal, ".xml").
-		Add(yaml.Marshal, yaml.Unmarshal, ".yaml", ".yml")
+	s := make(config.Serializers, 2)
+	s.Add(config.XML(), ".xml").
+		Add(config.YAML(), ".yaml", ".yml")
 
-	l := New(language.MustParse("cmn-Hans"), config.Dir(s, "./"))
+	conf, err := config.Dir(s, "./")
+	a.NotError(err).NotNil(conf)
+	l := New(language.MustParse("cmn-Hans"), conf)
 	a.NotNil(l).Equal(l.ID(), language.MustParse("cmn-Hans"))
 
 	// language.MustParse("cmn-Hans") 是默认的 ID，初始化 l 时即已存在。

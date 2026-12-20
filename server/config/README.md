@@ -16,7 +16,7 @@
 | http,omitempty | http,omitempty | http,omitempty | http,omitempty | [httpConfig](#httpconfig) | 与 HTTP 请求相关的设置项<br /> |
 | timezone,omitempty | timezone,omitempty | timezone,omitempty | timezone,omitempty | string | 时区名称<br />可以是 Asia/Shanghai 等，具体可参考[文档](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones)。<br />为空和 Local(注意大小写) 值都会被初始化本地时间。<br /> |
 | cache,omitempty | cache,omitempty | cache,omitempty | cache,omitempty | [cacheConfig](#cacheconfig) | 指定缓存对象<br />如果为空，则会采用内存作为缓存对象。<br /> |
-| fileSerializers,omitempty | fileSerializers,omitempty | fileSerializers&gt;fileSerializer,omitempty | fileSerializers,omitempty | string | 指定配置文件的序列化<br />可通过 \[RegisterFileSerializer] 进行添加额外的序列化方法。默认为空，可以有以下可选值：<br />  - yaml 支持 .yaml 和 .yml 两种后缀名的文件<br />  - xml 支持 .xml 后缀名的文件<br />  - json 支持 .json 后缀名的文件<br />  - toml 支持 .toml 后缀名的文件<br />  - jsonc 支持 .jsonc 后缀名的文件<br />如果为空，表示支持以上所有格式。<br /> |
+| fileSerializers,omitempty | fileSerializers,omitempty | fileSerializers&gt;fileSerializer,omitempty | fileSerializers,omitempty | string | 指定配置文件的序列化<br />可通过 \[RegisterFileSerializer] 进行添加额外的序列化方法。默认为空，可以有以下可选值：<br />  - yaml 支持 .yaml 和 .yml 两种后缀名的文件<br />  - xml 支持 .xml 后缀名的文件<br />  - json 支持 .json 后缀名的文件<br />  - toml 支持 .toml 后缀名的文件<br />  - jsonc 支持 .jsonc 后缀名的文件<br />  - hjson 支持 .hjson 后缀名的文件<br />  - huml 支持 .huml 后缀名的文件<br />  - kdl 支持 .kdl 后缀名的文件<br />如果为空，表示支持以上所有格式。<br /> |
 | compressions,omitempty | compressions,omitempty | compressions&gt;compression,omitempty | compressions,omitempty | [compressConfig](#compressconfig) | 压缩的相关配置<br />如果为空，那么不支持压缩功能。<br /> |
 | mediaTypes,omitempty | mediaTypes,omitempty | mediaTypes&gt;mediaType,omitempty | mediaTypes,omitempty | [mediaTypeConfig](#mediatypeconfig) | 指定可用的 mediaTypes<br />如果为空，那么将不支持任何格式的内容输出。<br /> |
 | idGenerator,omitempty | idGenerator,omitempty | idGenerator,omitempty | idGenerator,omitempty | string | 唯一 ID 生成器<br />该值由 \[RegisterIDGenerator] 注册而来，默认情况下，有以下三个选项：<br />  - date 日期格式，默认值；<br />  - string 普通的字符串；<br />  - number 数值格式；<br />NOTE: 一旦运行在生产环境，就不应该修改此属性，除非能确保新的函数生成的 ID 不与之前生成的 ID 重复。<br /> |
@@ -36,7 +36,7 @@
 | JSON | YAML | XML | TOML | 类型 | 描述 |
 |------|------|-----|------|------------------|------------------|
 | location,omitempty | location,omitempty | location,attr,omitempty | location,omitempty | bool | 是否在日志中显示调用位置<br /> |
-| created,omitempty | created,omitempty | created,attr,omitempty | created,omitempty | bool | 日志显示的时间格式<br />Go 的时间格式字符串，如果为空表示不显示；<br /> |
+| created,omitempty | created,omitempty | created,attr,omitempty | created,omitempty | bool | 日志显示的时间格式<br /> |
 | levels,omitempty | levels,omitempty | levels&gt;level,omitempty | levels,omitempty | [logs.Level](#logslevel) | 允许开启的通道<br />为空表示采用 \[logs.AllLevels]<br /> |
 | std,omitempty | std,omitempty | std,attr,omitempty | std,omitempty | bool | 是否接管标准库的日志<br /> |
 | stackError,omitempty | stackError,omitempty | stackError,attr,omitempty | stackError,omitempty | bool | 是否显示错误日志的调用堆栈<br /> |

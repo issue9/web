@@ -63,7 +63,7 @@ func newOptions(a *assert.Assertion, o *Options) *Options {
 	}
 
 	if o.Logs == nil { // 默认重定向到 os.Stderr
-		o.Logs = logs.New(handlers.NewTerm(os.Stderr, nil, logs.NanoLayout),
+		o.Logs = logs.New(handlers.NewTerm(os.Stderr, handlers.WithTermTimeLayout(logs.NanoLayout)),
 			logs.WithLocation(true),
 			logs.WithCreated(true),
 			logs.WithLevels(logs.AllLevels()...),

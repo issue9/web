@@ -14,20 +14,19 @@ import (
 )
 
 type fileSerializer struct {
-	exts      []string // 支持的扩展名
-	marshal   config.MarshalFunc
-	unmarshal config.UnmarshalFunc
+	exts []string // 支持的扩展名
+	s    config.Serializer
 }
 
 func (conf *configOf[T]) buildConfig(f *filter.Filter) {
-	ss := make(config.Serializer, len(fileSerializerFactory.items))
+	ss := make(config.Serializers, len(fileSerializerFactory.items))
 	for i, name := range conf.FileSerializers {
 		s, found := fileSerializerFactory.get(name)
 		if !found {
 			f.AddReason("fileSerializers["+strconv.Itoa(i)+"]", web.Phrase("not found serialization function for %s", name))
 			return
 		}
-		ss.Add(s.marshal, s.unmarshal, s.exts...)
+		ss.Add(s.s, s.exts...)
 	}
 
 	c, err := config.BuildDir(ss, conf.dir)
@@ -55,10 +54,10 @@ func loadConfigOf[T comparable](configDir, filename string) (*configOf[T], error
 	return conf, nil
 }
 
-func buildSerializerFromFactory() config.Serializer {
-	s := make(config.Serializer, len(fileSerializerFactory.items))
+func buildSerializerFromFactory() config.Serializers {
+	s := make(config.Serializers, len(fileSerializerFactory.items))
 	for _, item := range fileSerializerFactory.items {
-		s.Add(item.marshal, item.unmarshal, item.exts...)
+		s.Add(item.s, item.exts...)
 	}
 	return s
 }

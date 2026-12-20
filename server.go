@@ -106,7 +106,6 @@ func NewServer(
 		exitContexts: make([]OnExitContextFunc, 0, 10),
 	}
 	srv.initServices()
-	srv.Logs().Options().SetLocale(srv.Negotiation().LocalePrinter())
 
 	o = append(o, withRecovery(srv))
 	srv.routers = &Routers{

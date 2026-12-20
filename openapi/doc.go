@@ -66,7 +66,7 @@ func MarkdownProblems(s *web.Server, titleLevel int) web.LocaleStringer {
 }
 
 func markdownProblemsWithoutDetail(s *web.Server) web.LocaleStringer {
-	buf := &errwrap.Buffer{}
+	buf := errwrap.NewBytesBuffer()
 	args := make([]any, 0, 30)
 	for p := range s.Problems().All() {
 		title := p.Type
@@ -77,13 +77,13 @@ func markdownProblemsWithoutDetail(s *web.Server) web.LocaleStringer {
 		buf.Printf("- %s", title).WString(": %s\n\n")
 		args = append(args, p.Title)
 	}
-	return web.Phrase(buf.String(), args...)
+	return web.Phrase(buf.Writer.String(), args...)
 }
 
 func markdownProblemsWithDetail(s *web.Server, titleLevel int) web.LocaleStringer {
 	ss := strings.Repeat("#", titleLevel)
 
-	buf := &errwrap.Buffer{}
+	buf := errwrap.NewBytesBuffer()
 	args := make([]any, 0, 30)
 	for p := range s.Problems().All() {
 		title := p.Type
@@ -97,7 +97,7 @@ func markdownProblemsWithDetail(s *web.Server, titleLevel int) web.LocaleStringe
 		args = append(args, p.Title, p.Detail)
 	}
 
-	return web.Phrase(buf.String(), args...)
+	return web.Phrase(buf.Writer.String(), args...)
 }
 
 // MarkdownGoObject 将 Go 对象转换为 markdown 表示方式
@@ -114,10 +114,10 @@ func MarkdownGoObject(v any, m map[reflect.Type]string) web.LocaleStringer {
 		t = t.Elem()
 	}
 
-	buf := &errwrap.Buffer{}
+	buf := errwrap.NewBytesBuffer()
 	params := goDefine(buf, make([]any, 0, 10), 0, t, m, false)
 
-	s := buf.String()
+	s := buf.Writer.String()
 	if strings.HasPrefix(s, "struct {") { // 结构可能由于 m 的关系返回一个非结构体的类型定义，所以只能由开头是否为 struct { 判断是否为结构体。
 		s = "type " + t.Name() + " " + s
 	}
@@ -125,7 +125,7 @@ func MarkdownGoObject(v any, m map[reflect.Type]string) web.LocaleStringer {
 	return web.Phrase("```go\n"+s+"\n```\n", params...)
 }
 
-func goDefine(buf *errwrap.Buffer, params []any, indent int, t reflect.Type, m map[reflect.Type]string, anonymous bool) []any {
+func goDefine(buf *errwrap.BytesBuffer, params []any, indent int, t reflect.Type, m map[reflect.Type]string, anonymous bool) []any {
 	if len(m) > 0 {
 		if s, found := m[t]; found {
 			buf.WString(s)

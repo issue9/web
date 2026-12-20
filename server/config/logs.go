@@ -12,6 +12,7 @@ import (
 
 	"github.com/issue9/logs/v8"
 	"github.com/issue9/logs/v8/handlers"
+	"github.com/issue9/logs/v8/handlers/system"
 	"github.com/issue9/logs/v8/writers"
 	"github.com/issue9/term/v3/colors"
 
@@ -29,8 +30,6 @@ type logsConfig struct {
 	Location bool `xml:"location,attr,omitempty" json:"location,omitempty" yaml:"location,omitempty" toml:"location,omitempty"`
 
 	// 日志显示的时间格式
-	//
-	// Go 的时间格式字符串，如果为空表示不显示；
 	Created bool `xml:"created,attr,omitempty" json:"created,omitempty" yaml:"created,omitempty" toml:"created,omitempty"`
 
 	// 允许开启的通道
@@ -225,7 +224,7 @@ func newFileLogsHandler(args []string, f *filter.Filter) (logs.Handler, func() e
 	}
 
 	if len(args) < 4 || args[3] == "text" {
-		return handlers.NewText(w, ""), w.Close
+		return handlers.NewText(w), w.Close
 	}
 	return handlers.NewJSON(w), w.Close
 }
@@ -235,7 +234,7 @@ func newSMTPLogsHandler(args []string, f *filter.Filter) (logs.Handler, func() e
 	w := writers.NewSMTP(args[0], args[1], args[2], args[3], sendTo)
 
 	if len(args) < 6 || args[6] == "text" {
-		return handlers.NewText(w, ""), nil
+		return handlers.NewText(w), nil
 	}
 	return handlers.NewJSON(w), nil
 }
@@ -277,7 +276,8 @@ func newTermLogsHandler(args []string, f *filter.Filter) (logs.Handler, func() e
 		f.AddReason("args", locales.InvalidValue)
 		return nil, nil
 	}
-	cs := make(map[logs.Level]colors.Color, len(args))
+
+	cs := make([]handlers.TermOption, 0, len(args))
 	for index, arg := range args {
 		a := strings.SplitN(arg, ":", 2)
 
@@ -298,12 +298,12 @@ func newTermLogsHandler(args []string, f *filter.Filter) (logs.Handler, func() e
 			return nil, nil
 		}
 
-		cs[lv] = c
+		cs = append(cs, handlers.WithTermColor(lv, c))
 	}
 
-	return handlers.NewTerm(w, cs, ""), nil
+	return handlers.NewTerm(w, cs...), nil
 }
 
 func newSystemLogsHandler(_ []string, _ *filter.Filter) (logs.Handler, func() error) {
-	return handlers.NewSystem(), nil
+	return system.New(), nil
 }

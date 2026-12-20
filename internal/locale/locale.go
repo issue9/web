@@ -76,7 +76,7 @@ func (l *Locale) AcceptLanguageHeader() string { return l.acceptLanguageHeader }
 
 // LoadMessages 从 fsys 中加载符合 glob 的本地化文件
 func (l *Locale) LoadMessages(glob string, fsys ...fs.FS) error {
-	if err := Load(l.Config().Serializer(), l.Catalog(), glob, fsys...); err != nil {
+	if err := Load(l.Config().Serializers(), l.Catalog(), glob, fsys...); err != nil {
 		return err
 	}
 

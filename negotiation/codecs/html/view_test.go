@@ -27,7 +27,7 @@ func newServer(a *assert.Assertion, lang string, h *html.HTML) (*web.Server, sta
 	s, err := server.NewHTTP("test", "1.0.0", &server.Options{
 		Startup:     ts,
 		Negotiation: web.NewNegotiation(language.MustParse(lang), nil).AddMediaType(mt),
-		Logs:        logs.New(handlers.NewTerm(os.Stderr, nil, "")),
+		Logs:        logs.New(handlers.NewTerm(os.Stderr)),
 	})
 	a.NotError(err).NotNil(s)
 

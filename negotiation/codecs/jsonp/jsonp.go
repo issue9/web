@@ -51,9 +51,9 @@ func (j jsonp) Marshal(ctx *web.Context, v any) ([]byte, error) {
 		return nil, problems.NewError(ProblemCallbackUnset, locales.NewFieldError(string(j), locales.CanNotBeEmpty))
 	}
 
-	b := errwrap.StringBuilder{}
+	b := errwrap.NewStringsBuilder()
 	b.WString(callback).WByte('(').WBytes(data).WByte(')')
-	return []byte(b.String()), b.Err
+	return []byte(b.Writer.String()), b.Err
 }
 
 func (j jsonp) Unmarshal(r io.Reader, v any) error { return json.UnmarshalRead(r, v) }

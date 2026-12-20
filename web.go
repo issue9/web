@@ -35,6 +35,7 @@ type (
 
 	// LocaleStringer 本地化字符串需要实现的接口
 	LocaleStringer = localeutil.Stringer
+	LocaleAppender = localeutil.Appender
 
 	StringPhrase = localeutil.StringPhrase
 
@@ -53,7 +54,7 @@ func NewNegotiation(tag language.Tag, conf *config.Config) *Negotiation {
 func NewCache(prefix string, c Cache) Cache { return cache.Prefix(c, prefix) }
 
 // Phrase 生成本地化的语言片段
-func Phrase(key string, v ...any) LocaleStringer { return localeutil.Phrase(key, v...) }
+func Phrase(key string, v ...any) LocaleAppender { return localeutil.Phrase(key, v...) }
 
 // NewStackError 为 err 带上调用信息
 //

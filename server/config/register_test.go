@@ -8,19 +8,19 @@ import (
 	"testing"
 
 	"github.com/issue9/assert/v6"
+	"github.com/issue9/config"
 
 	"github.com/issue9/web/negotiation/codecs"
-	"github.com/issue9/web/server"
 )
 
 func TestRegisterFileSerializer(t *testing.T) {
 	a := assert.New(t, false)
 
 	a.PanicString(func() {
-		RegisterFileSerializer("new", server.JSONMarshal, server.JSONUnmarshal, ".json")
+		RegisterFileSerializer("new", config.JSONC(), ".json")
 	}, "扩展名 .json 已经注册到 json")
 
-	RegisterFileSerializer("new", server.JSONMarshal, server.JSONUnmarshal, ".js")
+	RegisterFileSerializer("new", config.JSON(), ".js")
 	v, f := fileSerializerFactory.get("new")
 	a.True(f).NotNil(v).Equal(v.exts, []string{".js"})
 

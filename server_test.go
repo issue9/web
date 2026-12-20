@@ -58,12 +58,13 @@ func buildHandler(code int) HandlerFunc {
 func newTestServer(a *assert.Assertion, sec bool) *testServer {
 	logBuf := new(bytes.Buffer)
 	log := logs.New(
-		handlers.NewText(io.MultiWriter(logBuf, os.Stderr), logs.NanoLayout),
+		handlers.NewText(io.MultiWriter(logBuf, os.Stderr), handlers.WithTextTimeLayout(logs.NanoLayout)),
 		logs.WithCreated(true), logs.WithLocation(true), logs.WithLevels(logs.AllLevels()...),
 	)
 	a.NotNil(log)
 
-	conf := config.Dir(nil, "./")
+	conf, err := config.Dir(nil, "./")
+	a.NotError(err).NotNil(conf)
 
 	srv := &testServer{
 		logBuf: logBuf,

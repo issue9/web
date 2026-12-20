@@ -5,14 +5,9 @@
 package server
 
 import (
-	"encoding/json/v2"
-	"encoding/xml"
 	"net/http"
 	"time"
 
-	"github.com/BurntSushi/toml"
-	"github.com/fpatron/jsonc/v2"
-	"github.com/goccy/go-yaml"
 	"github.com/issue9/cache"
 	"github.com/issue9/cache/drivers/memory"
 	"github.com/issue9/config"
@@ -111,27 +106,10 @@ type (
 	}
 )
 
-func JSONMarshal(a any) ([]byte, error) { return json.Marshal(a) }
-
-func JSONUnmarshal(b []byte, a any) error { return json.Unmarshal(b, a) }
-
-// JSONCMarshal jsonc 编码函数
-func JSONCMarshal(a any) ([]byte, error) { return JSONMarshal(a) }
-
-// JSONCUnmarshal jsonc 解码函数
-func JSONCUnmarshal(b []byte, a any) error { return jsonc.Unmarshal(b, a) }
-
 func sanitizeOptions(o *Options, t int) (*Options, error) {
 	if o == nil {
 		o = &Options{}
 	}
-
-	s := make(config.Serializer, 4)
-	s.Add(JSONMarshal, JSONUnmarshal, ".json").
-		Add(JSONCMarshal, JSONCUnmarshal, ".jsonc").
-		Add(yaml.Marshal, yaml.Unmarshal, ".yaml", ".yml").
-		Add(xml.Marshal, xml.Unmarshal, ".xml").
-		Add(toml.Marshal, toml.Unmarshal, ".toml")
 
 	if o.Location == nil {
 		o.Location = time.Local
@@ -144,8 +122,8 @@ func sanitizeOptions(o *Options, t int) (*Options, error) {
 	if o.IDGenerator == nil {
 		u := unique.NewString(1000)
 		o.IDGenerator = u.String
-		o.Plugins = append(o.Plugins, web.PluginFunc(func(s *web.Server) {
-			s.Services().Add(locales.UniqueIdentityGenerator, u.Serve)
+		o.Plugins = append(o.Plugins, web.PluginFunc(func(srv *web.Server) {
+			srv.Services().Add(locales.UniqueIdentityGenerator, u.Serve)
 		}))
 	}
 
@@ -153,17 +131,13 @@ func sanitizeOptions(o *Options, t int) (*Options, error) {
 		o.Cache = memory.New()
 	}
 
-	c, err := config.BuildDir(s, DefaultConfigDir)
+	c, err := config.BuildDir(config.AllSerializers(), DefaultConfigDir)
 	if err != nil {
 		return nil, locales.NewFieldError("Config", err)
 	}
 	tag, err := localeutil.DetectUserLanguageTag()
 	if err != nil {
 		return nil, locales.NewFieldError("Negotiation", err)
-	}
-
-	if o.Logs == nil {
-		o.Logs = logs.New(handlers.NewNop())
 	}
 
 	if o.RequestIDKey == "" {
@@ -173,6 +147,10 @@ func sanitizeOptions(o *Options, t int) (*Options, error) {
 	if o.Negotiation == nil {
 		mt := negotiation.NewMediaType(codecs.NewJSON(), header.JSON, "application/problem+json", "", negotiation.PatchKindNone)
 		o.Negotiation = web.NewNegotiation(tag, c).AddMediaType(mt)
+	}
+
+	if o.Logs == nil {
+		o.Logs = logs.New(handlers.NewNop(), logs.WithLocale(o.Negotiation.LocalePrinter()))
 	}
 
 	switch t {

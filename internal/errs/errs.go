@@ -7,7 +7,6 @@ package errs
 
 import (
 	"github.com/issue9/localeutil"
-	"github.com/issue9/logs/v8"
 	"github.com/issue9/logs/v8/buffer"
 	"golang.org/x/xerrors"
 )
@@ -20,7 +19,7 @@ func Sprint(p *localeutil.Printer, err error, detail bool) string {
 	switch t := err.(type) {
 	case xerrors.Formatter:
 		b := buffer.New(detail)
-		logs.AppendError(p, b, t)
+		b.AppendError(p, t)
 		return string(b.Bytes())
 	case localeutil.Stringer:
 		return t.LocaleString(p)

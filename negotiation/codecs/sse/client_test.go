@@ -63,7 +63,7 @@ func TestOnMessage(t *testing.T) {
 	s, err := server.NewHTTP("test", "1.0.0", &server.Options{
 		Startup:     ts,
 		Negotiation: web.NewNegotiation(language.SimplifiedChinese, nil).AddMediaType(mt),
-		Logs:        logs.New(handlers.NewTerm(os.Stderr, nil, logs.MicroLayout), logs.WithCreated(true)),
+		Logs:        logs.New(handlers.NewTerm(os.Stderr, handlers.WithTermTimeLayout(logs.MicroLayout)), logs.WithCreated(true)),
 	})
 	a.NotError(err).NotNil(s)
 	e := NewServer[int64](s, 50*time.Millisecond, 5*time.Second, 10, web.StringPhrase("sse"))

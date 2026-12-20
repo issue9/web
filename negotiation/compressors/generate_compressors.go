@@ -30,7 +30,7 @@ const (
 func main() {
 	buf := &bytes.Buffer{}
 
-	b := &errwrap.Buffer{}
+	b := errwrap.NewBytesBuffer()
 	b.WString(status.FileHeader).
 		WString("package ").WString(pkg).WString("\n\n").WString("var (\n")
 
@@ -45,7 +45,7 @@ func main() {
 		for _, bb := range buf.Bytes() {
 			b.WString(strconv.Itoa(int(bb))).WByte(',')
 		}
-		b.Truncate(b.Len() - 1)
+		b.Writer.Truncate(b.Writer.Len() - 1)
 	}
 	b.WString("}\n")
 
@@ -59,7 +59,7 @@ func main() {
 		for _, bb := range buf.Bytes() {
 			b.WString(strconv.Itoa(int(bb))).WByte(',')
 		}
-		b.Truncate(b.Len() - 1)
+		b.Writer.Truncate(b.Writer.Len() - 1)
 	}
 	b.WString("}\n")
 
@@ -74,7 +74,7 @@ func main() {
 		for _, bb := range buf.Bytes() {
 			b.WString(strconv.Itoa(int(bb))).WByte(',')
 		}
-		b.Truncate(b.Len() - 1)
+		b.Writer.Truncate(b.Writer.Len() - 1)
 	}
 	b.WString("}\n")
 
@@ -87,7 +87,7 @@ func main() {
 		for _, bb := range buf.Bytes() {
 			b.WString(strconv.Itoa(int(bb))).WByte(',')
 		}
-		b.Truncate(b.Len() - 1)
+		b.Writer.Truncate(b.Writer.Len() - 1)
 	}
 	b.WString("}\n")
 
@@ -101,14 +101,14 @@ func main() {
 		for _, bb := range buf.Bytes() {
 			b.WString(strconv.Itoa(int(bb))).WByte(',')
 		}
-		b.Truncate(b.Len() - 1)
+		b.Writer.Truncate(b.Writer.Len() - 1)
 	}
 	b.WString("}\n")
 
 	b.WString(")\n\n")
 
 	checkErr(b.Err)
-	checkErr(codegen.Dump(file, b.Bytes(), fs.ModePerm))
+	checkErr(codegen.Dump(file, b.Writer.Bytes(), fs.ModePerm))
 }
 
 func checkErr(err error) {
