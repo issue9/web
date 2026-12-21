@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2018-2024 caixw
+// SPDX-FileCopyrightText: 2018-2026 caixw
 //
 // SPDX-License-Identifier: MIT
 
@@ -36,7 +36,7 @@ type (
 	//
 	// NOTE: 节点的序列化内容中不能包含半角分号（;）。
 	Peer interface {
-		encoding.TextMarshaler
+		encoding.TextAppender
 		encoding.TextUnmarshaler
 
 		// Addr 返回节点地址
@@ -67,7 +67,7 @@ type (
 
 func (p *stringPeer) Addr() string { return p.string }
 
-func (p *stringPeer) MarshalText() ([]byte, error) { return []byte(p.string), nil }
+func (p *stringPeer) AppendText(bs []byte) ([]byte, error) { return append(bs, p.string...), nil }
 
 func (p *stringPeer) UnmarshalText(data []byte) error {
 	p.string = string(data)
@@ -78,8 +78,11 @@ func (p weightedPeer) Addr() string { return p.addr }
 
 func (p weightedPeer) Weight() int { return p.weight }
 
-func (p weightedPeer) MarshalText() ([]byte, error) {
-	return []byte(p.addr + "," + strconv.Itoa(p.weight)), nil
+func (p weightedPeer) AppendText(bs []byte) ([]byte, error) {
+	bs = append(bs, p.addr...)
+	bs = append(bs, ',')
+	bs = strconv.AppendInt(bs, int64(p.weight), 10)
+	return bs, nil
 }
 
 func (p *weightedPeer) UnmarshalText(data []byte) (err error) {

@@ -14,6 +14,8 @@ import (
 	"unicode"
 
 	"github.com/issue9/conv"
+
+	"github.com/issue9/web/internal/bufpool"
 )
 
 // Tag 在 struct tag 中的标签名称
@@ -28,36 +30,54 @@ func marshal(v any) (url.Values, error) {
 		return nil, err
 	}
 
-	marshalByInterface := func(v reflect.Value) ([]byte, error) {
+	marshalByInterface := func(v reflect.Value, buf *bufpool.Buffer) error {
+		if m, ok := v.Interface().(encoding.TextAppender); ok {
+			data, err := m.AppendText(buf.Bytes())
+			if err == nil {
+				buf.AppendBytes(data...)
+			}
+			return err
+		}
 		if m, ok := v.Interface().(encoding.TextMarshaler); ok {
-			return m.MarshalText()
+			data, err := m.MarshalText()
+			if err == nil {
+				buf.AppendBytes(data...)
+			}
+			return err
 		}
 		if v.CanAddr() {
 			if m, ok := v.Addr().Interface().(encoding.TextMarshaler); ok {
-				return m.MarshalText()
+				data, err := m.MarshalText()
+				if err == nil {
+					buf.AppendBytes(data...)
+				}
+				return err
 			}
 		}
-		return fmt.Append(nil, v), nil
+		buf.AppendBytes(fmt.Append(buf.Bytes(), v)...)
+		return nil
 	}
 
 	vals := url.Values{}
+	buf := bufpool.New()
+	defer buf.Reset()
 	for k, v := range objs {
+		buf.Reset()
 		if kind := v.Kind(); kind != reflect.Array && kind != reflect.Slice {
-			vv, err := marshalByInterface(v)
-			if err != nil {
+			if err := marshalByInterface(v, buf); err != nil {
 				return nil, err
 			}
-			vals.Add(k, string(vv))
+			vals.Add(k, buf.String())
 			continue
 		}
 
 		chkSliceType(v)
 		for i := 0; i < v.Len(); i++ {
-			vv, err := marshalByInterface(v.Index(i))
-			if err != nil {
+			buf.Reset()
+			if err := marshalByInterface(v.Index(i), buf); err != nil {
 				return nil, err
 			}
-			vals.Add(k, string(vv))
+			vals.Add(k, buf.String())
 		}
 	}
 

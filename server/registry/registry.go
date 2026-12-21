@@ -86,7 +86,7 @@ func marshalPeers(peers []selector.Peer) (*bufpool.Buffer, error) {
 	buf := bufpool.New()
 
 	for _, p := range peers {
-		data, err := p.MarshalText()
+		data, err := p.AppendText(buf.Bytes())
 		if err != nil {
 			buf.Free()
 			return nil, err

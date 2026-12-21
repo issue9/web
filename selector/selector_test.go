@@ -43,7 +43,7 @@ func TestStringPeer(t *testing.T) {
 	addr := "http://localhost:8080"
 	p := NewPeer(addr)
 
-	data, err := p.MarshalText()
+	data, err := p.AppendText(nil)
 	a.NotError(err).Equal(string(data), addr)
 
 	sp := NewPeer("")
@@ -56,7 +56,7 @@ func TestWeightedPeer(t *testing.T) {
 	addr := "http://localhost:8080"
 	p := NewWeightedPeer(addr, 5)
 
-	data, err := p.MarshalText()
+	data, err := p.AppendText(nil)
 	a.NotError(err).Equal(string(data), addr+",5")
 
 	pp := &weightedPeer{}
