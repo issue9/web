@@ -27,3 +27,6 @@
 
 # go
 go.work
+
+# ai
+.workbuddy/

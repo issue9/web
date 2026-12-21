@@ -13,6 +13,7 @@ import (
 
 	"github.com/issue9/web"
 	"github.com/issue9/web/internal/bufpool"
+	"github.com/issue9/web/problems"
 	"github.com/issue9/web/selector"
 )
 
@@ -44,12 +45,12 @@ func Selector2Rewrite(s selector.Selector) func(r *httputil.ProxyRequest) {
 	return func(r *httputil.ProxyRequest) {
 		route, err := s.Next()
 		if err != nil {
-			panic(err)
+			panic(problems.NewError(problems.ServiceUnavailable, err))
 		}
 
 		u, err := url.Parse(route)
 		if err != nil {
-			panic(err) // Selector 实现得不标准
+			panic(problems.NewError(problems.ServiceUnavailable, err)) // Selector 实现得不标准
 		}
 
 		r.SetURL(u)
@@ -62,12 +63,12 @@ func Selector2Director(s selector.Selector) func(r *http.Request) {
 	return func(r *http.Request) {
 		route, err := s.Next()
 		if err != nil {
-			panic(err)
+			panic(problems.NewError(problems.ServiceUnavailable, err))
 		}
 
 		u, err := url.Parse(route)
 		if err != nil {
-			panic(err) // Selector 实现得不标准
+			panic(problems.NewError(problems.ServiceUnavailable, err)) // Selector 实现得不标准
 		}
 
 		// NOTE: selector.Selector.Next 返回值中应该只包含 schema 域名和端口信息。
