@@ -13,7 +13,6 @@ import (
 	"github.com/issue9/cache"
 
 	"github.com/issue9/web"
-	"github.com/issue9/web/internal/bufpool"
 	"github.com/issue9/web/selector"
 )
 
@@ -53,7 +52,7 @@ func (c *cacheRegistry) Register(name string, p selector.Peer) (DeregisterFunc, 
 	if err != nil {
 		return nil, err
 	}
-	defer bufpool.Put(peersBuf)
+	defer peersBuf.Free()
 
 	if err := c.c.Set(name, peersBuf.String(), cache.Forever); err != nil {
 		return nil, err
@@ -87,7 +86,7 @@ func (c *cacheRegistry) buildDeregisterFunc(name string, p selector.Peer) Deregi
 			return err
 		}
 
-		defer bufpool.Put(peersBuf)
+		defer peersBuf.Free()
 		return c.c.Set(name, peersBuf.String(), cache.Forever)
 	}
 }

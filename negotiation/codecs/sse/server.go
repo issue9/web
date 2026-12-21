@@ -5,7 +5,6 @@
 package sse
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"iter"
@@ -39,7 +38,7 @@ type (
 
 		lastID string
 		retry  string
-		buf    chan *bytes.Buffer
+		buf    chan *bufpool.Buffer
 		exit   chan struct{}
 		done   chan struct{}
 	}
@@ -85,7 +84,7 @@ func (srv *Server[T]) keepAlive(now time.Time) error {
 	for _, v := range srv.Sources() {
 		if v.last.After(now) {
 			b := bufpool.New()
-			b.WriteString(":\n\n")
+			b.AppendBytes(':', '\n', '\n')
 			v.buf <- b
 		}
 	}
@@ -130,7 +129,7 @@ func (srv *Server[T]) NewSource(sid T, ctx *web.Context) (s *Source, wait func()
 
 		lastID: ctx.Request().Header.Get(header.LastEventID),
 		retry:  srv.retry,
-		buf:    make(chan *bytes.Buffer, srv.bufCap),
+		buf:    make(chan *bufpool.Buffer, srv.bufCap),
 		exit:   make(chan struct{}, 1),
 		done:   make(chan struct{}, 1),
 	}
@@ -184,7 +183,7 @@ func (s *Source) connect(ctx *web.Context) {
 				continue // 出错即退出，由客户端自行重连。
 			}
 
-			bufpool.Put(buf)
+			buf.Free()
 		}
 	}
 }
@@ -240,34 +239,34 @@ func (s *Source) Sent(data []string, event, id string) {
 	}
 }
 
-func (s *Source) bytes(data []string, event, id string) *bytes.Buffer {
+func (s *Source) bytes(data []string, event, id string) *bufpool.Buffer {
 	if len(data) == 0 {
 		panic("data 不能为空")
 	}
 
 	w := bufpool.New()
 	for _, line := range data {
-		w.WriteString("data:")
-		w.WriteString(line)
-		w.WriteByte('\n')
+		w.AppendString("data:")
+		w.AppendString(line)
+		w.AppendBytes('\n')
 	}
 	if event != "" {
-		w.WriteString("event:")
-		w.WriteString(event)
-		w.WriteByte('\n')
+		w.AppendString("event:")
+		w.AppendString(event)
+		w.AppendBytes('\n')
 	}
 	if id != "" {
-		w.WriteString("id:")
-		w.WriteString(id)
-		w.WriteByte('\n')
+		w.AppendString("id:")
+		w.AppendString(id)
+		w.AppendBytes('\n')
 	}
 
 	if s.retry != "" {
-		w.WriteString("retry:")
-		w.WriteString(s.retry)
-		w.WriteByte('\n')
+		w.AppendString("retry:")
+		w.AppendString(s.retry)
+		w.AppendBytes('\n')
 	}
-	w.WriteByte('\n')
+	w.AppendBytes('\n')
 
 	return w
 }

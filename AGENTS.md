@@ -1,0 +1,56 @@
+# AGENTS.md
+
+## 项目概览
+
+- `filter/` 提供过滤器。
+- `filter/sanitizers/` 修正器。
+- `filter/validators/` 验证器。
+- `negotiation/` 提供与内容协商的相关功能，包含压缩、编码和本地化乖功能。
+- `openapi/` 用于生成 openapi 的中间件。
+- `problems/` 提供 RFC7807 和 RFC9457 的相关实现。
+- `selector/` 服务选择器。
+- `server/` 初始化 Server 对象的相关功能，包含创建微服务、网关和普通的 HTTP 服务等。
+- `server/app` 创建和管理 Server 对象。
+- `server/config` 提供通过配置文件初始化 Server 的方法。
+- `server/config` 提供 Server 的注册和发现。
+- `locales/` 包含本地化消息。
+
+## 常用命令
+
+在仓库根目录执行：
+
+- 格式化：`gofmt -w <修改的 Go 文件>`
+- 静态检查：`go vet -v ./...`
+- 全量测试：`go test -v ./...`
+- 覆盖率测试：`go test -coverprofile=coverage.txt -covermode=atomic ./...`
+- 针对某个包测试：`go test ./handlers/...`
+- 针对某个测试运行：`go test ./... -run TestName`
+- 查看竞态：`go test -race ./...`
+
+## 修改约束
+
+- 优先做小而完整的修改，不要顺带重构无关代码。
+- 修改公开 API、日志格式或行为时，同步更新根目录 `README.md` 和相关 GoDoc 中的引用。
+- 保持向后兼容；除非任务明确要求破坏性变更，不要改动已有导出符号的签名或语义。
+- 新增或修改代码前先阅读相邻实现和已有测试，复用仓库现有模式和第三方断言库。
+- 所有导出的类型、函数、常量和字段应保留清晰的 GoDoc；新包应包含相应包注释。
+- 修改已有源文件时，记得同时修改文件头中 SPDX-FileCopyrightText 中的年份信息；
+- 新建 Go 文件需使用以下文件头，其中的 `<year>` 需要改为当前的年份：
+
+```go
+// SPDX-FileCopyrightText: <year> caixw
+//
+// SPDX-License-Identifier: MIT
+```
+
+- 保存时使用 `gofmt` 对内容进行格式化；文本文件使用 UTF-8 和 LF 换行。
+- 不提交临时文件、覆盖率产物、二进制文件或本地环境配置。
+
+## 测试规范
+
+- 测试与实现放在同一包目录中。
+- 测试使用现有的 `github.com/issue9/assert/v6` 风格。
+- 为行为修复或新功能增加聚焦测试，覆盖正常流程和边界流程。
+- 修改格式化、序列化或字段拼接逻辑时，精确断言完整输出，避免只检查子串。
+- 修改位置、行号或调用栈逻辑时，注意测试中依赖的源行号会随新增或删除行变化。
+- 完成修改后至少运行相关包测试；涉及核心并发、分发、采样或平台输出时运行 `go test -race ./...`。
