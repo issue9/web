@@ -22,7 +22,7 @@ type cacheConfig struct {
 	//  - memory 以内存作为缓存；
 	//  - memcached 以 memcached 作为缓存；
 	//  - redis 以 redis 作为缓存；
-	Type string `yaml:"type" json:"type" xml:"type,attr" toml:"type"`
+	Type string `yaml:"type" json:"type" xml:"type,attr" toml:"type" huml:"type" kdl:"type"`
 
 	// 表示连接缓存服务器的参数
 	//
@@ -32,7 +32,7 @@ type cacheConfig struct {
 	//  - redis: 符合 [Redis URI scheme] 的字符串；
 	//
 	// [Redis URI scheme]: https://www.iana.org/assignments/uri-schemes/prov/redis
-	DSN string `yaml:"dsn" json:"dsn" xml:"dsn" toml:"dsn"`
+	DSN string `yaml:"dsn" json:"dsn" xml:"dsn" toml:"dsn" huml:"dsn" kdl:"dsn"`
 }
 
 func (conf *configOf[T]) buildCache(f *filter.Filter) {

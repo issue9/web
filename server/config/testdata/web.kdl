@@ -1,0 +1,10 @@
+
+timezone "Africa/Addis_Ababa"
+http port=":8082" {
+    header key="H1" value="v1"
+    header key="h2" value="v2"
+}
+
+mediaType target="json" name="application/json"
+mediaType target="xml" name="application/xml"
+mediaType target="nop" name="nop"

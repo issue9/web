@@ -193,15 +193,15 @@ messages:
 - key: duplicate value
   message:
     msg: duplicate value
-- key: "field %s has error: %s"
+- key: 'field %s has error: %s'
   message:
-    msg: "field %s has error: %s"
-- key: "file %[1]s has following errors:\\n%[2]s"
+    msg: 'field %s has error: %s'
+- key: file %[1]s has following errors:\n%[2]s
   message:
-    msg: "file %[1]s has following errors:\\n%[2]s"
-- key: "invalid daemon control action: %s"
+    msg: file %[1]s has following errors:\n%[2]s
+- key: 'invalid daemon control action: %s'
   message:
-    msg: "invalid daemon control action: %s"
+    msg: 'invalid daemon control action: %s'
 - key: invalid data %s
   message:
     msg: invalid data %s
@@ -235,9 +235,9 @@ messages:
 - key: not found serialization function for %s
   message:
     msg: not found serialization function for %s
-- key: "param %[1]s has error: %[2]s"
+- key: 'param %[1]s has error: %[2]s'
   message:
-    msg: "param %[1]s has error: %[2]s"
+    msg: 'param %[1]s has error: %[2]s'
 - key: parse http header %[1]s error %[2]s
   message:
     msg: parse http header %[1]s error %[2]s

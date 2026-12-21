@@ -30,7 +30,7 @@ func init() {
 type empty struct{}
 
 type userData struct {
-	ID int `json:"id" yaml:"id" xml:"id,attr"`
+	ID int `json:"id" yaml:"id" xml:"id,attr" toml:"id" huml:"id" kdl:"id"`
 }
 
 func (u *userData) FilterConfig(f *filter.Filter) {

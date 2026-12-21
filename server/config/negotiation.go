@@ -20,7 +20,7 @@ type compressConfig struct {
 	// Type content-type 的值
 	//
 	// 可以带通配符，比如 text/* 表示所有 text/ 开头的 content-type 都采用此压缩方法。
-	Types []string `json:"types" xml:"type" yaml:"types" toml:"types"`
+	Types []string `json:"types" xml:"type" yaml:"types" toml:"types" huml:"types" kdl:"types"`
 
 	// IDs 压缩方法的 ID 列表
 	//
@@ -37,7 +37,7 @@ type compressConfig struct {
 	//  - br-best-compression
 	//  - br-best-speed
 	//  - zstd-default
-	ID string `json:"id" xml:"id,attr" yaml:"id" toml:"id"`
+	ID string `json:"id" xml:"id,attr" yaml:"id" toml:"id" huml:"id" kdl:"id"`
 }
 
 type mediaTypeConfig struct {
@@ -52,16 +52,16 @@ type mediaTypeConfig struct {
 	//  - gob
 	//  - yaml
 	//  - nop  没有具体实现的方法，对于上传等需要自行处理的情况可以指定此值。
-	Target string `json:"target" yaml:"target" xml:"target,attr" toml:"target"`
+	Target string `json:"target" yaml:"target" xml:"target,attr" toml:"target" huml:"target" kdl:"target"`
 
 	// 媒体类型的名称
-	Name string `json:"name" yaml:"name" xml:"name,attr" toml:"name"`
+	Name string `json:"name" yaml:"name" xml:"name,attr" toml:"name" huml:"name" kdl:"name"`
 
 	// 出错时的媒体类型
-	Problem string `json:"problem,omitempty" yaml:"problem,omitempty" xml:"problem,attr,omitempty" toml:"problem,omitempty"`
+	Problem string `json:"problem,omitempty" yaml:"problem,omitempty" xml:"problem,attr,omitempty" toml:"problem,omitempty" huml:"problem,omitempty" kdl:"problem,omitempty"`
 
 	// 绑定在特定的请求方法上
-	Method string `json:"method,omitempty" yaml:"method,omitempty" xml:"method,attr,omitempty" toml:"method,omitempty"`
+	Method string `json:"method,omitempty" yaml:"method,omitempty" xml:"method,attr,omitempty" toml:"method,omitempty" huml:"method,omitempty" kdl:"method,omitempty"`
 
 	// 当 Method 的值为 [http.MethodPatch] 时此值表示可解析的对象类型
 	//
@@ -69,7 +69,7 @@ type mediaTypeConfig struct {
 	//  - 空值
 	//  - patcher
 	//  - merger
-	PatchKind string `json:"patchKind,omitempty" yaml:"patchKind,omitempty" xml:"patchKind,attr,omitempty" toml:"patchKind,omitempty"`
+	PatchKind string `json:"patchKind,omitempty" yaml:"patchKind,omitempty" xml:"patchKind,attr,omitempty" toml:"patchKind,omitempty" huml:"patchKind,omitempty" kdl:"patchKind,omitempty"`
 }
 
 func (conf *configOf[T]) buildNegotiation(f *filter.Filter) {

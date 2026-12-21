@@ -1,7 +1,7 @@
 # web.toml 的测试文件，需要与其它内容数值相同
 
 http.port = ":8082"
-http.headers = [{ key = "H1", val = "v1" }, { key = "H2", val = "v2" }]
+http.headers = [{ key = "H1", value = "v1" }, { key = "h2", value = "v2" }]
 timezone = "Africa/Addis_Ababa"
 mediaTypes = [
     { target = "json", name="application/json" },

@@ -19,32 +19,23 @@ func TestLoadConfigOf(t *testing.T) {
 	a := assert.New(t, false)
 	configDir := "./testdata"
 
-	valid := func(conf *configOf[empty]) {
-		a.TB().Helper()
+	valid := func(a *assert.Assertion, conf *configOf[empty]) {
 		a.Equal(conf.HTTP.Port, ":8082").
 			Equal(conf.Timezone, "Africa/Addis_Ababa").
+			Length(conf.HTTP.Headers, 2).
 			Length(conf.MediaTypes, 3)
 	}
 
-	xmlConf, err := loadConfigOf[empty](configDir, "web.xml")
-	a.NotError(err).NotNil(xmlConf)
-	valid(xmlConf)
+	files := []string{"web.hjson", "web.huml", "web.json", "web.jsonc", "web.kdl", "web.toml", "web.xml", "web.yaml"}
+	for _, file := range files {
+		t.Run(file, func(t *testing.T) {
+			a := a.New(t)
 
-	yamlConf, err := loadConfigOf[empty](configDir, "web.yaml")
-	a.NotError(err).NotNil(yamlConf)
-	valid(yamlConf)
-
-	jsonConf, err := loadConfigOf[empty](configDir, "web.json")
-	a.NotError(err).NotNil(jsonConf)
-	valid(jsonConf)
-
-	tomlConf, err := loadConfigOf[empty](configDir, "web.toml")
-	a.NotError(err).NotNil(tomlConf)
-	valid(tomlConf)
-
-	jsoncConf, err := loadConfigOf[empty](configDir, "web.jsonc")
-	a.NotError(err).NotNil(jsoncConf)
-	valid(jsoncConf)
+			conf, err := loadConfigOf[empty](configDir, file)
+			a.NotError(err).NotNil(conf)
+			valid(a, conf)
+		})
+	}
 
 	conf, err := loadConfigOf[empty](configDir, "invalid-web.xml")
 	a.Error(err).Nil(conf)

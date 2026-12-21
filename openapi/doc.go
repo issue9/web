@@ -11,10 +11,10 @@ import (
 	"strings"
 
 	"github.com/issue9/errwrap"
-	"github.com/issue9/web/problems"
 	"golang.org/x/text/message"
 
 	"github.com/issue9/web"
+	"github.com/issue9/web/problems"
 )
 
 type parameterizedDoc struct {

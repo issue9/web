@@ -30,32 +30,32 @@ type LogsErrHandlerBuilder = func() logs.ErrorHandler
 
 type logsConfig struct {
 	// 是否在日志中显示调用位置
-	Location bool `xml:"location,attr,omitempty" json:"location,omitempty" yaml:"location,omitempty" toml:"location,omitempty"`
+	Location bool `xml:"location,attr,omitempty" json:"location,omitempty" yaml:"location,omitempty" toml:"location,omitempty" huml:"location,omitempty" kdl:"location,omitempty"`
 
 	// 日志显示的时间格式
-	Created bool `xml:"created,attr,omitempty" json:"created,omitempty" yaml:"created,omitempty" toml:"created,omitempty"`
+	Created bool `xml:"created,attr,omitempty" json:"created,omitempty" yaml:"created,omitempty" toml:"created,omitempty" huml:"created,omitempty" kdl:"created,omitempty"`
 
 	// 指定日志出错时的处理方法
 	//
 	// 可通过 [RegisterLogsErrorHandler] 方法注册，默认包含以下几个：
 	//  - stderr 将错误信息输出到控制台 stderr；
-	ErrHandler string `xml:"errHandler,attr,omitempty" json:"errHandler,omitempty" yaml:"errHandler,omitempty" toml:"errHandler,omitempty"`
+	ErrHandler string `xml:"errHandler,attr,omitempty" json:"errHandler,omitempty" yaml:"errHandler,omitempty" toml:"errHandler,omitempty" huml:"errHandler,omitempty" kdl:"errHandler,omitempty"`
 
 	// 允许开启的通道
 	//
 	// 为空表示采用 [logs.AllLevels]
-	Levels []logs.Level `xml:"levels>level,omitempty" json:"levels,omitempty" yaml:"levels,omitempty" toml:"levels,omitempty"`
+	Levels []logs.Level `xml:"levels>level,omitempty" json:"levels,omitempty" yaml:"levels,omitempty" toml:"levels,omitempty" huml:"levels,omitempty" kdl:"levels,omitempty"`
 
 	// 是否接管标准库的日志
-	Std bool `xml:"std,attr,omitempty" json:"std,omitempty" yaml:"std,omitempty" toml:"std,omitempty"`
+	Std bool `xml:"std,attr,omitempty" json:"std,omitempty" yaml:"std,omitempty" toml:"std,omitempty" huml:"std,omitempty" kdl:"std,omitempty"`
 
 	// 是否显示错误日志的调用堆栈
-	StackError bool `xml:"stackError,attr,omitempty" json:"stackError,omitempty" yaml:"stackError,omitempty" toml:"stackError,omitempty"`
+	StackError bool `xml:"stackError,attr,omitempty" json:"stackError,omitempty" yaml:"stackError,omitempty" toml:"stackError,omitempty" huml:"stackError,omitempty" kdl:"stackError,omitempty"`
 
 	// 日志输出对象的配置
 	//
 	// 为空表示 [handlers.NewNop] 返回的对象。
-	Handlers []*logHandlerConfig `xml:"handlers>handler" json:"handlers" yaml:"handlers" toml:"handlers"`
+	Handlers []*logHandlerConfig `xml:"handlers>handler" json:"handlers" yaml:"handlers" toml:"handlers" huml:"handlers" kdl:"handlers"`
 
 	logs    *logs.Logs
 	cleanup []func() error
@@ -69,7 +69,7 @@ type logHandlerConfig struct {
 	// 当前 Handler 支持的通道
 	//
 	// 为空表示采用 [logsConfig.Levels] 的值。
-	Levels []logs.Level `xml:"level,omitempty" yaml:"levels,omitempty" json:"levels,omitempty" toml:"levels,omitempty"`
+	Levels []logs.Level `xml:"level,omitempty" yaml:"levels,omitempty" json:"levels,omitempty" toml:"levels,omitempty" huml:"levels,omitempty" kdl:"levels,omitempty"`
 
 	// Handler 的类型
 	//
@@ -78,7 +78,7 @@ type logHandlerConfig struct {
 	//  - smtp 邮件发送的日志；
 	//  - term 输出至终端；
 	//  - system 写入系统日志，该值暂时不支持 macOS 和 plan9，在这两个系统下请勿配置此项，否则可能 panic。
-	Type string `xml:"type,attr" yaml:"type" json:"type" toml:"type"`
+	Type string `xml:"type,attr" yaml:"type" json:"type" toml:"type" huml:"type" kdl:"type"`
 
 	// 当前日志的初始化参数
 	//
@@ -118,7 +118,7 @@ type logHandlerConfig struct {
 	// # system
 	//
 	//  没有参数
-	Args []string `xml:"args>arg,omitempty" yaml:"args,omitempty" json:"args,omitempty" toml:"args,omitempty"`
+	Args []string `xml:"args>arg,omitempty" yaml:"args,omitempty" json:"args,omitempty" toml:"args,omitempty" huml:"args,omitempty" kdl:"args,omitempty"`
 }
 
 func (conf *configOf[T]) buildLogs(f *filter.Filter) {

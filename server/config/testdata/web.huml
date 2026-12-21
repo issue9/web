@@ -1,0 +1,22 @@
+# web.yaml 的测试文件，需要与其它内容数值相同
+
+http::
+  port: ":8082"
+  headers::
+    - ::
+      key: "H1"
+      value: "v1"
+    - ::
+      key: "h2"
+      value: "v2"
+timezone: "Africa/Addis_Ababa"
+mediaTypes::
+  - ::
+    target: "json"
+    name: "application/json"
+  - ::
+    target: "xml"
+    name: "application/xml"
+  - ::
+    target: "nop"
+    name: "nop"

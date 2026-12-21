@@ -5,11 +5,11 @@
         "headers": [
             {
                 "key": "H1",
-                "val": "v1"
+                "value": "v1"
             },
             {
                 "key": "h2",
-                "val": "v2"
+                "value": "v2"
             }
         ]
 
