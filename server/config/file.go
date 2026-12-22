@@ -8,7 +8,7 @@ import (
 	"strconv"
 
 	"github.com/issue9/config"
-	"github.com/issue9/web/filter"
+	"github.com/issue9/filter"
 
 	"github.com/issue9/web"
 )

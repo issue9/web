@@ -10,10 +10,10 @@ import (
 	"time"
 
 	"github.com/issue9/assert/v6"
+	"github.com/issue9/filter"
 	"github.com/issue9/localeutil"
 	"golang.org/x/text/language"
 
-	"github.com/issue9/web/filter"
 	"github.com/issue9/web/locales"
 )
 

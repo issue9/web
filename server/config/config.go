@@ -18,6 +18,7 @@ import (
 
 	"github.com/issue9/cache"
 	"github.com/issue9/config"
+	"github.com/issue9/filter"
 	"github.com/issue9/localeutil"
 	"github.com/issue9/mux/v10"
 	"golang.org/x/text/language"
@@ -25,7 +26,6 @@ import (
 	"golang.org/x/text/message/catalog"
 
 	"github.com/issue9/web"
-	"github.com/issue9/web/filter"
 	"github.com/issue9/web/internal/locale"
 	"github.com/issue9/web/locales"
 	"github.com/issue9/web/selector"

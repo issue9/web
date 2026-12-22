@@ -12,11 +12,11 @@ import (
 	"os"
 	"time"
 
+	"github.com/issue9/filter"
 	"github.com/issue9/mux/v10/header"
 	"golang.org/x/crypto/acme/autocert"
 
 	"github.com/issue9/web"
-	"github.com/issue9/web/filter"
 	"github.com/issue9/web/locales"
 	"github.com/issue9/web/server"
 )

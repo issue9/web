@@ -13,7 +13,6 @@ import (
 
 	"github.com/issue9/query/v3"
 
-	"github.com/issue9/web/filter"
 	"github.com/issue9/web/locales"
 	"github.com/issue9/web/problems"
 )
@@ -26,26 +25,26 @@ var queryPool = &sync.Pool{New: func() any { return &Queries{} }}
 //
 // 通过 [Context] 从客户端提交的数据对象，如果实现了此接口，那么在解码时会调用此接口的方法验证数据。
 type ContextFilter interface {
-	FilterContext(*filter.Filter, *Context)
+	FilterContext(*Filter, *Context)
 }
 
 // Paths 提供对路径参数的处理
 type Paths struct {
-	filter  *filter.Filter
+	filter  *Filter
 	ctx     *Context
 	problem *Problem
 }
 
 // Queries 提供对查询参数的处理
 type Queries struct {
-	filter  *filter.Filter
+	filter  *Filter
 	ctx     *Context
 	problem *Problem
 	queries url.Values
 }
 
-func (ctx *Context) newFilter(p *Problem, exitAtError bool) *filter.Filter {
-	return filter.New("", exitAtError, func(name string, reason LocaleStringer) {
+func (ctx *Context) newFilter(p *Problem, exitAtError bool) *Filter {
+	return NewFilter("", exitAtError, func(name string, reason LocaleStringer) {
 		p.WithParam(name, reason.LocaleString(ctx.LocalePrinter()))
 	})
 }

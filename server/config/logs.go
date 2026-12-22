@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/issue9/filter"
 	"github.com/issue9/logs/v8"
 	"github.com/issue9/logs/v8/handlers"
 	"github.com/issue9/logs/v8/handlers/system"
@@ -18,7 +19,6 @@ import (
 	"github.com/issue9/term/v3/colors"
 
 	"github.com/issue9/web"
-	"github.com/issue9/web/filter"
 	"github.com/issue9/web/locales"
 	"github.com/issue9/web/server"
 )

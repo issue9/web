@@ -8,10 +8,10 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/issue9/filter"
 	"github.com/issue9/mux/v10"
 
 	"github.com/issue9/web"
-	"github.com/issue9/web/filter"
 	"github.com/issue9/web/locales"
 	"github.com/issue9/web/server/registry"
 )

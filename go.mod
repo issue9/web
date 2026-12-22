@@ -11,6 +11,7 @@ require (
 	github.com/issue9/config v0.12.0
 	github.com/issue9/conv v1.5.0
 	github.com/issue9/errwrap v0.5.0
+	github.com/issue9/filter v0.10.0
 	github.com/issue9/localeutil v0.36.1
 	github.com/issue9/logs/v8 v8.0.0-beta.2
 	github.com/issue9/messages v0.2.2
@@ -40,6 +41,7 @@ require (
 	github.com/hjson/hjson-go/v4 v4.7.1 // indirect
 	github.com/huml-lang/go-huml v0.3.1 // indirect
 	github.com/issue9/rands/v3 v3.3.0 // indirect
+	github.com/issue9/version v1.1.1 // indirect
 	github.com/njreid/gokdl2 v0.7.1 // indirect
 	github.com/redis/go-redis/v9 v9.24.1 // indirect
 	github.com/x448/float16 v0.8.4 // indirect

@@ -12,11 +12,10 @@ import (
 	"unique"
 
 	"github.com/issue9/assert/v6"
+	"github.com/issue9/filter/validators"
 	"github.com/issue9/mux/v10/header"
 	"github.com/issue9/mux/v10/types"
 
-	"github.com/issue9/web/filter"
-	"github.com/issue9/web/filter/validators"
 	"github.com/issue9/web/locales"
 )
 
@@ -32,7 +31,7 @@ type object struct {
 	Age  int
 }
 
-func (o *object) FilterContext(f *filter.Filter, _ *Context) {
+func (o *object) FilterContext(f *Filter, _ *Context) {
 	f.Valid("name", o.Name, validators.Not(validators.Empty), locales.CanNotBeEmpty)
 }
 

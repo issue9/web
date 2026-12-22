@@ -8,10 +8,10 @@ import (
 	"slices"
 	"strconv"
 
+	"github.com/issue9/filter"
+	"github.com/issue9/filter/validators"
 	"github.com/issue9/localeutil"
 
-	"github.com/issue9/web/filter"
-	"github.com/issue9/web/filter/validators"
 	"github.com/issue9/web/locales"
 )
 

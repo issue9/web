@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
-// Package bufpool 沲化的 []byte 管理
+// Package bufpool 池化的 []byte 管理
 package bufpool
 
 import "sync"

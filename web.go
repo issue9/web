@@ -11,6 +11,7 @@ package web
 import (
 	"github.com/issue9/cache"
 	"github.com/issue9/config"
+	"github.com/issue9/filter"
 	"github.com/issue9/localeutil"
 	"github.com/issue9/logs/v8"
 	"github.com/issue9/query/v3"
@@ -26,6 +27,7 @@ const Version = "1.0.0-beta.4"
 type (
 	Logger = logs.Logger
 	Logs   = logs.Logs
+	Filter = filter.Filter
 
 	// Cache 缓存内容的访问接口
 	Cache = cache.Cache
@@ -45,6 +47,10 @@ type (
 
 	Codec = negotiation.Codec[*Context]
 )
+
+func NewFilter(name string, exitAtError bool, collector filter.Collector) *Filter {
+	return filter.New(name, exitAtError, collector)
+}
 
 func NewNegotiation(tag language.Tag, conf *config.Config) *Negotiation {
 	return negotiation.New[*Context](tag, conf)

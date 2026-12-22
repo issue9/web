@@ -7,8 +7,8 @@ package config
 import (
 	"github.com/issue9/cache"
 	"github.com/issue9/cache/drivers/memory"
+	"github.com/issue9/filter"
 
-	"github.com/issue9/web/filter"
 	"github.com/issue9/web/locales"
 )
 
