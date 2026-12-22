@@ -22,7 +22,7 @@ import (
 )
 
 // Version 当前框架的版本号
-const Version = "1.0.0-beta.4"
+const Version = "1.0.0-beta.5"
 
 type (
 	Logger = logs.Logger

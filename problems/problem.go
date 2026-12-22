@@ -13,6 +13,9 @@ import (
 
 type ID = unique.Handle[string]
 
+// NewID 声明新的 ID
+func NewID(id string) ID { return unique.Make(id) }
+
 // Problem 基于 [RFC7807] 和 [RFC9457] 用于描述错误信息的对象
 //
 // 这是一个提供给客户端的信息，不能将敏感信息放于其中。

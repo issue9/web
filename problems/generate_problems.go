@@ -39,8 +39,7 @@ func main() {
 	buf.WString(status.FileHeader).
 		WString("package ").WString(pkgName).WString("\n\n").
 		WString("import (\n").
-		WString(" \"net/http\"\n").
-		WString(" \"unique\"\n\n").
+		WString(" \"net/http\"\n\n").
 		WString(" \"github.com/issue9/localeutil\"\n").
 		WString(" )\n\n")
 
@@ -71,10 +70,6 @@ func main() {
 	}
 	makeStatuses(buf, kvs, ianaSize)
 
-	if buf.Err != nil {
-		panic(buf.Err)
-	}
-
 	if err = codegen.Dump(filename, buf.Writer.Bytes(), fs.ModePerm); err != nil {
 		panic(err)
 	}
@@ -85,15 +80,15 @@ func makeID(buf *errwrap.BytesBuffer, kvs []status.Status, ianaSize int) {
 	buf.WString(`const AboutBlank = "about:blank"`).WString("\n\n")
 
 	buf.WString("var(\n")
-	buf.WString(`Empty = unique.Make("")`).WString("\n\n")
+	buf.WString(`Empty = NewID("")`).WString("\n\n")
 
 	for _, item := range kvs[:len(kvs)-ianaSize] {
-		buf.Printf("%s=unique.Make(\"%s\") // %s\n", item.ID(), item.Value, item.Comment)
+		buf.Printf("%s=NewID(\"%s\") // %s\n", item.ID(), item.Value, item.Comment)
 	}
 	buf.WByte('\n')
 
 	for _, item := range kvs[len(kvs)-ianaSize:] {
-		buf.Printf("%s=unique.Make(\"%s\") // %s\n", item.Name, item.Value, item.Comment)
+		buf.Printf("%s=NewID(\"%s\") // %s\n", item.Name, item.Value, item.Comment)
 	}
 
 	buf.WString(")\n\n")

@@ -4,7 +4,6 @@ package problems
 
 import (
 	"net/http"
-	"unique"
 
 	"github.com/issue9/localeutil"
 )
@@ -12,54 +11,54 @@ import (
 const AboutBlank = "about:blank"
 
 var (
-	Empty = unique.Make("")
+	Empty = NewID("")
 
-	BadRequest                    = unique.Make("400") // RFC 9110, 15.5.1
-	Unauthorized                  = unique.Make("401") // RFC 9110, 15.5.2
-	PaymentRequired               = unique.Make("402") // RFC 9110, 15.5.3
-	Forbidden                     = unique.Make("403") // RFC 9110, 15.5.4
-	NotFound                      = unique.Make("404") // RFC 9110, 15.5.5
-	MethodNotAllowed              = unique.Make("405") // RFC 9110, 15.5.6
-	NotAcceptable                 = unique.Make("406") // RFC 9110, 15.5.7
-	ProxyAuthRequired             = unique.Make("407") // RFC 9110, 15.5.8
-	RequestTimeout                = unique.Make("408") // RFC 9110, 15.5.9
-	Conflict                      = unique.Make("409") // RFC 9110, 15.5.10
-	Gone                          = unique.Make("410") // RFC 9110, 15.5.11
-	LengthRequired                = unique.Make("411") // RFC 9110, 15.5.12
-	PreconditionFailed            = unique.Make("412") // RFC 9110, 15.5.13
-	RequestEntityTooLarge         = unique.Make("413") // RFC 9110, 15.5.14
-	RequestURITooLong             = unique.Make("414") // RFC 9110, 15.5.15
-	UnsupportedMediaType          = unique.Make("415") // RFC 9110, 15.5.16
-	RequestedRangeNotSatisfiable  = unique.Make("416") // RFC 9110, 15.5.17
-	ExpectationFailed             = unique.Make("417") // RFC 9110, 15.5.18
-	Teapot                        = unique.Make("418") // RFC 9110, 15.5.19 (Unused)
-	MisdirectedRequest            = unique.Make("421") // RFC 9110, 15.5.20
-	UnprocessableEntity           = unique.Make("422") // RFC 9110, 15.5.21
-	Locked                        = unique.Make("423") // RFC 4918, 11.3
-	FailedDependency              = unique.Make("424") // RFC 4918, 11.4
-	TooEarly                      = unique.Make("425") // RFC 8470, 5.2.
-	UpgradeRequired               = unique.Make("426") // RFC 9110, 15.5.22
-	PreconditionRequired          = unique.Make("428") // RFC 6585, 3
-	TooManyRequests               = unique.Make("429") // RFC 6585, 4
-	RequestHeaderFieldsTooLarge   = unique.Make("431") // RFC 6585, 5
-	UnavailableForLegalReasons    = unique.Make("451") // RFC 7725, 3
-	InternalServerError           = unique.Make("500") // RFC 9110, 15.6.1
-	NotImplemented                = unique.Make("501") // RFC 9110, 15.6.2
-	BadGateway                    = unique.Make("502") // RFC 9110, 15.6.3
-	ServiceUnavailable            = unique.Make("503") // RFC 9110, 15.6.4
-	GatewayTimeout                = unique.Make("504") // RFC 9110, 15.6.5
-	HTTPVersionNotSupported       = unique.Make("505") // RFC 9110, 15.6.6
-	VariantAlsoNegotiates         = unique.Make("506") // RFC 2295, 8.1
-	InsufficientStorage           = unique.Make("507") // RFC 4918, 11.5
-	LoopDetected                  = unique.Make("508") // RFC 5842, 7.2
-	NotExtended                   = unique.Make("510") // RFC 2774, 7
-	NetworkAuthenticationRequired = unique.Make("511") // RFC 6585, 6
+	BadRequest                    = NewID("400") // RFC 9110, 15.5.1
+	Unauthorized                  = NewID("401") // RFC 9110, 15.5.2
+	PaymentRequired               = NewID("402") // RFC 9110, 15.5.3
+	Forbidden                     = NewID("403") // RFC 9110, 15.5.4
+	NotFound                      = NewID("404") // RFC 9110, 15.5.5
+	MethodNotAllowed              = NewID("405") // RFC 9110, 15.5.6
+	NotAcceptable                 = NewID("406") // RFC 9110, 15.5.7
+	ProxyAuthRequired             = NewID("407") // RFC 9110, 15.5.8
+	RequestTimeout                = NewID("408") // RFC 9110, 15.5.9
+	Conflict                      = NewID("409") // RFC 9110, 15.5.10
+	Gone                          = NewID("410") // RFC 9110, 15.5.11
+	LengthRequired                = NewID("411") // RFC 9110, 15.5.12
+	PreconditionFailed            = NewID("412") // RFC 9110, 15.5.13
+	RequestEntityTooLarge         = NewID("413") // RFC 9110, 15.5.14
+	RequestURITooLong             = NewID("414") // RFC 9110, 15.5.15
+	UnsupportedMediaType          = NewID("415") // RFC 9110, 15.5.16
+	RequestedRangeNotSatisfiable  = NewID("416") // RFC 9110, 15.5.17
+	ExpectationFailed             = NewID("417") // RFC 9110, 15.5.18
+	Teapot                        = NewID("418") // RFC 9110, 15.5.19 (Unused)
+	MisdirectedRequest            = NewID("421") // RFC 9110, 15.5.20
+	UnprocessableEntity           = NewID("422") // RFC 9110, 15.5.21
+	Locked                        = NewID("423") // RFC 4918, 11.3
+	FailedDependency              = NewID("424") // RFC 4918, 11.4
+	TooEarly                      = NewID("425") // RFC 8470, 5.2.
+	UpgradeRequired               = NewID("426") // RFC 9110, 15.5.22
+	PreconditionRequired          = NewID("428") // RFC 6585, 3
+	TooManyRequests               = NewID("429") // RFC 6585, 4
+	RequestHeaderFieldsTooLarge   = NewID("431") // RFC 6585, 5
+	UnavailableForLegalReasons    = NewID("451") // RFC 7725, 3
+	InternalServerError           = NewID("500") // RFC 9110, 15.6.1
+	NotImplemented                = NewID("501") // RFC 9110, 15.6.2
+	BadGateway                    = NewID("502") // RFC 9110, 15.6.3
+	ServiceUnavailable            = NewID("503") // RFC 9110, 15.6.4
+	GatewayTimeout                = NewID("504") // RFC 9110, 15.6.5
+	HTTPVersionNotSupported       = NewID("505") // RFC 9110, 15.6.6
+	VariantAlsoNegotiates         = NewID("506") // RFC 2295, 8.1
+	InsufficientStorage           = NewID("507") // RFC 4918, 11.5
+	LoopDetected                  = NewID("508") // RFC 5842, 7.2
+	NotExtended                   = NewID("510") // RFC 2774, 7
+	NetworkAuthenticationRequired = NewID("511") // RFC 6585, 6
 
-	Date                        = unique.Make("date")                          // RFC 9458, Section 6.5.2
-	OhttpKey                    = unique.Make("ohttp-key")                     // RFC 9458, Section 5.3
-	DigestUnsupportedAlgorithms = unique.Make("digest-unsupported-algorithms") // RFC-ietf-httpapi-digest-fields-problem-types-06, Section 3.1
-	DigestInvalidValues         = unique.Make("digest-invalid-values")         // RFC-ietf-httpapi-digest-fields-problem-types-06, Section 3.2
-	DigestMismatchedValues      = unique.Make("digest-mismatched-values")      // RFC-ietf-httpapi-digest-fields-problem-types-06, Section 3.3
+	Date                        = NewID("date")                          // RFC 9458, Section 6.5.2
+	OhttpKey                    = NewID("ohttp-key")                     // RFC 9458, Section 5.3
+	DigestUnsupportedAlgorithms = NewID("digest-unsupported-algorithms") // RFC-ietf-httpapi-digest-fields-problem-types-06, Section 3.1
+	DigestInvalidValues         = NewID("digest-invalid-values")         // RFC-ietf-httpapi-digest-fields-problem-types-06, Section 3.2
+	DigestMismatchedValues      = NewID("digest-mismatched-values")      // RFC-ietf-httpapi-digest-fields-problem-types-06, Section 3.3
 )
 
 func (p *Problems[T]) initProblems() {
