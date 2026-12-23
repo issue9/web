@@ -2,9 +2,6 @@
 
 ## 项目概览
 
-- `filter/` 提供过滤器。
-- `filter/sanitizers/` 修正器。
-- `filter/validators/` 验证器。
 - `negotiation/` 提供与内容协商的相关功能，包含压缩、编码和本地化乖功能。
 - `openapi/` 用于生成 openapi 的中间件。
 - `problems/` 提供 RFC7807 和 RFC9457 的相关实现。
@@ -12,8 +9,15 @@
 - `server/` 初始化 Server 对象的相关功能，包含创建微服务、网关和普通的 HTTP 服务等。
 - `server/app` 创建和管理 Server 对象。
 - `server/config` 提供通过配置文件初始化 Server 的方法。
-- `server/config` 提供 Server 的注册和发现。
+- `server/registry` 提供 Server 的注册和发现。
 - `locales/` 包含本地化消息。
+
+执行以下命令安装依赖：
+
+```bash
+go install github.com/caixw/goenums
+go install github.com/caixw/gomsgs
+```
 
 ## 常用命令
 

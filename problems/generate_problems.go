@@ -8,15 +8,18 @@ package main
 
 import (
 	"encoding/csv"
+	"go/ast"
+	"go/build"
+	"go/parser"
+	"go/token"
 	"io/fs"
 	"net/http"
+	"path/filepath"
 	"strconv"
 	"strings"
 
 	"github.com/issue9/errwrap"
 	"github.com/issue9/source/codegen"
-
-	"github.com/issue9/web/internal/status"
 )
 
 const (
@@ -36,14 +39,14 @@ func main() {
 	}
 
 	buf := errwrap.NewBytesBuffer()
-	buf.WString(status.FileHeader).
+	buf.WString(codegen.FileHeader("web")).
 		WString("package ").WString(pkgName).WString("\n\n").
 		WString("import (\n").
 		WString(" \"net/http\"\n\n").
 		WString(" \"github.com/issue9/localeutil\"\n").
 		WString(" )\n\n")
 
-	kvs, err := status.Get()
+	kvs, err := getStatuses()
 	if err != nil {
 		panic(err)
 	}
@@ -57,7 +60,7 @@ func main() {
 		index := strings.LastIndexByte(record[0], '#')
 		id := record[0][index+1:]
 
-		kvs = append(kvs, status.Status{
+		kvs = append(kvs, status{
 			Name:    toCamel(id),
 			Value:   id,
 			Comment: record[3][1 : len(record[3])-1],
@@ -76,7 +79,7 @@ func main() {
 }
 
 // 输出变量名以及对应的值
-func makeID(buf *errwrap.BytesBuffer, kvs []status.Status, ianaSize int) {
+func makeID(buf *errwrap.BytesBuffer, kvs []status, ianaSize int) {
 	buf.WString(`const AboutBlank = "about:blank"`).WString("\n\n")
 
 	buf.WString("var(\n")
@@ -95,7 +98,7 @@ func makeID(buf *errwrap.BytesBuffer, kvs []status.Status, ianaSize int) {
 }
 
 // 生成 initProblems 方法
-func makeInitProblems(buf *errwrap.BytesBuffer, kvs []status.Status, ianaRecords [][]string, ianaSize int) error {
+func makeInitProblems(buf *errwrap.BytesBuffer, kvs []status, ianaRecords [][]string, ianaSize int) error {
 	buf.WString("func(p*Problems[T]) initProblems(){")
 
 	// 标准状态码对应的 problem
@@ -132,7 +135,7 @@ func makeInitProblems(buf *errwrap.BytesBuffer, kvs []status.Status, ianaRecords
 }
 
 // 生成 problemStatuses 变量
-func makeStatuses(buf *errwrap.BytesBuffer, kvs []status.Status, ianaSize int) {
+func makeStatuses(buf *errwrap.BytesBuffer, kvs []status, ianaSize int) {
 	buf.WString("var problemStatuses=map[int]ID{\n")
 
 	for _, item := range kvs[:len(kvs)-ianaSize] {
@@ -152,3 +155,63 @@ func toCamel(s string) string {
 	}
 	return strings.Join(parts, "")
 }
+
+// 从 net/http/status.go 获取所有的状态码
+func getStatuses() ([]status, error) {
+	path := filepath.Join(build.Default.GOROOT, "src", "net", "http", "status.go")
+	fset := token.NewFileSet()
+	f, err := parser.ParseFile(fset, path, nil, parser.AllErrors|parser.ParseComments)
+	if err != nil {
+		return nil, err
+	}
+
+	pairs := make([]status, 0, 100)
+
+LOOP:
+	for _, decl := range f.Decls {
+		gen, ok := decl.(*ast.GenDecl)
+		if !ok {
+			continue
+		}
+
+		for _, spec := range gen.Specs {
+			vs, ok := spec.(*ast.ValueSpec)
+
+			if !ok {
+				continue LOOP
+			}
+
+			name := vs.Names[0].Name
+			if name != "_" && !strings.HasPrefix(name, "Status") { // name 格式不正确
+				continue LOOP
+			}
+
+			val, ok := vs.Values[0].(*ast.BasicLit)
+			if !ok || val.Kind != token.INT { // value 不正确
+				continue LOOP
+			}
+
+			v, err := strconv.Atoi(val.Value)
+			if err != nil {
+				return nil, err
+			}
+
+			if v < http.StatusBadRequest { // 400 以下的不需要
+				continue
+			}
+
+			pairs = append(pairs, status{Name: name, Value: strconv.Itoa(v), Comment: strings.TrimSpace(vs.Comment.Text())})
+		}
+	}
+
+	return pairs, nil
+}
+
+// status 状态的相关信息
+type status struct {
+	Name    string // 状态名称
+	Value   string // 对应的值
+	Comment string // 状态的描述信息
+}
+
+func (p status) ID() string { return p.Name[6:] }

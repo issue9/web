@@ -18,8 +18,6 @@ import (
 	"github.com/issue9/errwrap"
 	"github.com/issue9/source/codegen"
 	"github.com/klauspost/compress/zstd"
-
-	"github.com/issue9/web/internal/status"
 )
 
 const (
@@ -31,7 +29,7 @@ func main() {
 	buf := &bytes.Buffer{}
 
 	b := errwrap.NewBytesBuffer()
-	b.WString(status.FileHeader).
+	b.WString(codegen.FileHeader("web")).
 		WString("package ").WString(pkg).WString("\n\n").WString("var (\n")
 
 	// zstd

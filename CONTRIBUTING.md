@@ -6,6 +6,8 @@
 
 - Go 1.27 或更高版本；
 - Git；
+- gomsgs <https://github.com/caixw/gomsgs>；
+- goenums <https://github.com/caixw/goenums>；
 
 克隆仓库后，可在仓库根目录运行以下命令：
 
