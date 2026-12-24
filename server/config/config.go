@@ -122,9 +122,6 @@ type configOf[T comparable] struct {
 	IDGenerator string `yaml:"idGenerator,omitempty" json:"idGenerator,omitempty" xml:"idGenerator,omitempty" toml:"idGenerator,omitempty" huml:"idGenerator,omitempty" kdl:"idGenerator,omitempty"`
 	idGenerator func() string
 
-	// Problem 中 type 字段的前缀
-	ProblemTypePrefix string `yaml:"problemTypePrefix,omitempty" json:"problemTypePrefix,omitempty" xml:"problemTypePrefix,omitempty" toml:"problemTypePrefix,omitempty" huml:"problemTypePrefix,omitempty" kdl:"problemTypePrefix,omitempty"`
-
 	// 指定服务发现和注册中心
 	//
 	// NOTE: 作为微服务和网关时才会有效果

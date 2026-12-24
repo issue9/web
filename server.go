@@ -70,7 +70,8 @@ type (
 
 // NewServer 创建 [Server]
 //
-// requestIDKey 表示客户端提交的 X-Request-ID 报头名；
+// NOTE: 所有参数都不能省略或空值，调用方需要保证参数的正确性。
+// 如果非必要，应该使用 server 下的初始化方法，该名提供了更好的初始化方法。
 func NewServer(
 	id, ver string,
 	startup Startup,
@@ -79,7 +80,7 @@ func NewServer(
 	idgen func() string,
 	cache cache.Driver,
 	nego *Negotiation,
-	requestIDKey string,
+	requestIDKey string, // 表示客户端提交的 X-Request-ID 报头名；
 	o ...RouterOption,
 ) *Server {
 	ctx, cancel := context.WithCancel(context.Background())

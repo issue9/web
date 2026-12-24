@@ -112,7 +112,7 @@ func (r *Routers) Routers() iter.Seq[*Router] { return r.g.Routers() }
 // Use 对所有的路由使用中间件
 func (r *Routers) Use(m ...Middleware) { r.g.Use(m...) }
 
-// 相对于 [mux.withRecovery]，提供了对 [NewProblemError] 错误的处理。
+// 相对于 [mux.WithRecovery]，当前方法提供了对 [problems.NewError] 错误的处理。
 func withRecovery(s *Server) RouterOption {
 	return mux.WithRecovery(func(w http.ResponseWriter, msg any) {
 		status := http.StatusInternalServerError
@@ -160,3 +160,5 @@ func WithInterceptor(f types.InterceptorFunc, rule ...string) RouterOption {
 func WithCleanPath(v bool) RouterOption { return mux.WithCleanPath(v) }
 
 func WithCaseInsensitive(v bool) RouterOption { return mux.WithCaseInsensitive(v) }
+
+func WithHandleError(h mux.HandleErrorFunc) RouterOption { return mux.WithHandleError(h) }
