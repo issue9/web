@@ -28,19 +28,14 @@ func TestSignalHUP(t *testing.T) {
 		return
 	}
 
+	newServer := func(name, ver string, opt *server.Options, _ empty) (*web.Server, error) {
+		return server.NewHTTP(name, ver, opt)
+	}
+
 	a := assert.New(t, false)
 
 	exit := make(chan struct{}, 10)
-	cmd := &CLIOptions[empty]{
-		ID:             "test",
-		Version:        "1.0.0",
-		ConfigDir:      ".",
-		ConfigFilename: "web.yaml",
-		NewServer: func(name, ver string, opt *server.Options, _ empty) (*web.Server, error) {
-			return server.NewHTTP(name, ver, opt)
-		},
-	}
-	c := NewCLI(cmd).(*cli[empty])
+	c := NewCLI("test", newServer, WithVersion("1.0.0"), WithConfig(".", "web.yaml")).(*cli[empty])
 	SignalHUP(c)
 
 	go func() {

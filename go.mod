@@ -7,11 +7,11 @@ require (
 	github.com/fxamacker/cbor/v2 v2.10.0
 	github.com/issue9/assert/v6 v6.0.1
 	github.com/issue9/cache v0.22.2
-	github.com/issue9/cmdopt v0.16.1
+	github.com/issue9/cmdopt v0.18.0
 	github.com/issue9/config v0.12.0
 	github.com/issue9/conv v1.5.0
 	github.com/issue9/errwrap v0.5.0
-	github.com/issue9/filter v0.10.0
+	github.com/issue9/filter v0.11.0
 	github.com/issue9/localeutil v0.36.1
 	github.com/issue9/logs/v8 v8.0.0-beta.2
 	github.com/issue9/messages v0.2.2

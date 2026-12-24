@@ -55,7 +55,7 @@ func New[T renderer]() *Problems[T] {
 
 // Add 添加一组新项
 //
-// 在 p.Type 不是绝对 URL 的情况下，typePrefix 会自动加在其前部.做为前缀。
+// 在 p.Type 不是绝对 URL 且不是 [AboutBlank] 的情况下，typePrefix 会自动加在其前部.做为前缀。
 //
 // NOTE: 已添加的内容无法修改，如果确实有需求，只能通过修改翻译项的方式间接进行修改。
 func (ps *Problems[T]) Add(typePrefix string, p ...*Item) *Problems[T] {
