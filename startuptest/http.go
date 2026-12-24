@@ -10,9 +10,9 @@ import (
 
 	"github.com/issue9/assert/v6"
 	"github.com/issue9/assert/v6/rest"
-	"github.com/issue9/web/internal/servertest"
 
 	"github.com/issue9/web"
+	"github.com/issue9/web/internal/servertest"
 )
 
 type httpStartup struct {
@@ -25,7 +25,7 @@ func NewHTTPServerStartup(a *assert.Assertion, sec bool) Startup {
 	st := servertest.NewServer(a, sec)
 
 	hs := &http.Server{Addr: st.Port}
-	if sec {
+	if st.Security {
 		hs.TLSConfig = &tls.Config{
 			Certificates: st.Certificates,
 		}

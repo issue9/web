@@ -4,7 +4,7 @@
 
 //go:generate gsd -lang=zh-CN -dir=./ -o=./README.md -tags=json,xml,yaml,toml,huml,kdl -object=configOf -title=配置对象 "-desc=包含从配置文件初始化 Server 对象需要的所有配置项"
 
-// Package config 从配置文件加载 [server.Options]
+// Package config 从配置文件加载 [server.options]
 //
 // NOTE: 部分配置项在实际运行之后再修改，可能导致程序出错，比如唯一 ID 的生成器，
 // 修改之后可能导致与之前的 ID 重复等问题。
@@ -145,10 +145,10 @@ type configOf[T comparable] struct {
 	User T `yaml:"user,omitempty" json:"user,omitempty" xml:"user,omitempty" toml:"user,omitempty" huml:"user,omitempty" kdl:"user,omitempty"`
 
 	// 由其它选项生成的初始化方法
-	init []func(*server.Options)
+	init []func([]server.Option) []server.Option
 }
 
-// Load 从配置文件初始化 [server.Options] 对象
+// Load 从配置文件初始化 [server.options] 对象
 //
 // configDir 项目配置文件所在的目录。
 // 有以下几种前缀用于指定不同的保存目录：
@@ -178,7 +178,7 @@ type configOf[T comparable] struct {
 //
 // 所有的注册函数处理逻辑上都相似，碰上同名的会覆盖，否则是添加。
 // 且默认情况下都提供了一些可选项，只有在用户需要额外添加自己的内容时才需要调用注册函数。
-func Load[T comparable](configDir, filename string) (*server.Options, T, error) {
+func Load[T comparable](configDir, filename string) ([]server.Option, T, error) {
 	var zero T
 	if filename == "" {
 		tag, err := localeutil.DetectUserLanguageTag()
@@ -191,7 +191,7 @@ func Load[T comparable](configDir, filename string) (*server.Options, T, error) 
 			return nil, zero, err
 		}
 
-		return &server.Options{Negotiation: web.NewNegotiation(tag, conf)}, zero, nil
+		return []server.Option{server.WithNegotiation(web.NewNegotiation(tag, conf))}, zero, nil
 	}
 
 	conf, err := loadConfigOf[T](configDir, filename)
@@ -199,20 +199,18 @@ func Load[T comparable](configDir, filename string) (*server.Options, T, error) 
 		return nil, zero, web.NewStackError(err)
 	}
 
-	o := &server.Options{
-		Location:       conf.location,
-		Cache:          conf.cache,
-		Startup:        web.NewHTTPServerStartup(conf.HTTP.httpServer),
-		Logs:           conf.Logs.logs,
-		RoutersOptions: make([]web.RouterOption, 0, 5),
-		IDGenerator:    conf.idGenerator,
-		RequestIDKey:   conf.HTTP.RequestID,
-		Negotiation:    conf.negotiation,
-		Plugins:        make([]web.Plugin, 0, 5),
+	o := []server.Option{
+		server.WithLocation(conf.location),
+		server.WithCache(conf.cache),
+		server.WithStartup(web.NewHTTPServerStartup(conf.HTTP.httpServer)),
+		server.WithLogs(conf.Logs.logs),
+		server.WithIDGenerator(conf.idGenerator),
+		server.WithRequestIDKey(conf.HTTP.RequestID),
+		server.WithNegotiation(conf.negotiation),
 	}
 
 	for _, i := range conf.init {
-		i(o)
+		o = i(o)
 	}
 
 	return o, conf.User, nil
@@ -220,7 +218,10 @@ func Load[T comparable](configDir, filename string) (*server.Options, T, error) 
 
 func (conf *configOf[T]) filter() filter.Map {
 	if conf.MemoryLimit > 0 {
-		conf.init = append(conf.init, func(*server.Options) { debug.SetMemoryLimit(conf.MemoryLimit) })
+		conf.init = append(conf.init, func(opts []server.Option) []server.Option {
+			debug.SetMemoryLimit(conf.MemoryLimit)
+			return opts
+		})
 	}
 
 	e, c := filter.CreateMapCollector()
@@ -270,10 +271,10 @@ func (conf *configOf[T]) buildIDGen() {
 		f, srv := g()
 		conf.idGenerator = f
 		if srv != nil {
-			conf.init = append(conf.init, func(o *server.Options) {
-				o.Plugins = append(o.Plugins, web.PluginFunc(func(s *web.Server) {
+			conf.init = append(conf.init, func(o []server.Option) []server.Option {
+				return append(o, server.WithPlugin(web.PluginFunc(func(s *web.Server) {
 					s.Services().Add(locales.UniqueIdentityGenerator, srv)
-				}))
+				})))
 			})
 		}
 	}

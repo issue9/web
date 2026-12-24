@@ -17,9 +17,9 @@ import (
 )
 
 func newServer(a *assert.Assertion) *web.Server {
-	s, err := server.NewHTTP("test", "1.0.0", &server.Options{
-		Startup: web.NewHTTPServerStartup(&http.Server{Addr: ":8080"}),
-	})
+	s, err := server.NewHTTP("test", "1.0.0",
+		server.WithStartup(web.NewHTTPServerStartup(&http.Server{Addr: ":8080"})),
+	)
 	a.NotError(err).NotNil(s)
 
 	s.Negotiation().LoadMessages("*.yaml", locales.Locales...)

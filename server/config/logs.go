@@ -130,8 +130,8 @@ func (conf *configOf[T]) buildLogs(f *filter.Filter) {
 		return
 	}
 
-	conf.init = append(conf.init, func(o *server.Options) {
-		o.Plugins = append(o.Plugins, web.PluginFunc(func(s *web.Server) { s.OnClose(conf.Logs.cleanup...) }))
+	conf.init = append(conf.init, func(o []server.Option) []server.Option {
+		return append(o, server.WithPlugin(web.PluginFunc(func(s *web.Server) { s.OnClose(conf.Logs.cleanup...) })))
 	})
 }
 

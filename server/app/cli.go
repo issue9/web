@@ -142,14 +142,14 @@ type cli[T comparable] struct {
 //
 // newServer 为初始化 [web.Server] 的方法，其原型为
 //
-//	func(id, version string, o *server.Options, user T)
+//	func(id, version string,  user T, o...server.Option)
 //
 // o 和 user 为从配置文件加载的数据信息；
 //
 // 如果是 [cliOptions] 本身字段设置有问题会直接 panic。
 func NewCLI[T comparable](
 	id string,
-	newServer func(string, string, *server.Options, T) (*web.Server, error),
+	newServer func(string, string, T, ...server.Option) (*web.Server, error),
 	o ...CLIOption,
 ) App {
 	if id == "" {
@@ -182,7 +182,7 @@ func NewCLI[T comparable](
 		if err != nil {
 			return nil, web.NewStackError(err)
 		}
-		return newServer(id, opts.version, opt, user)
+		return newServer(id, opts.version, user, opt...)
 	})
 
 	return &cli[T]{

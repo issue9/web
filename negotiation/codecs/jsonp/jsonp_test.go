@@ -27,10 +27,10 @@ func TestJSONP(t *testing.T) {
 	a := assert.New(t, false)
 	ts := startuptest.NewTestServerStartup(a)
 	mt := codecs.NewMediaType(jsonp, header.Javascript, "", "", negotiation.PatchKindNone)
-	s, err := server.NewHTTP("test", "1.0.0", &server.Options{
-		Negotiation: web.NewNegotiation(language.SimplifiedChinese, nil).AddMediaType(mt),
-		Startup:     ts,
-	})
+	s, err := server.NewHTTP("test", "1.0.0",
+		server.WithNegotiation(web.NewNegotiation(language.SimplifiedChinese, nil).AddMediaType(mt)),
+		server.WithStartup(ts),
+	)
 	a.NotError(err).NotNil(s)
 	Install(s)
 

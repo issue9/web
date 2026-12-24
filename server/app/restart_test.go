@@ -28,8 +28,8 @@ func TestSignalHUP(t *testing.T) {
 		return
 	}
 
-	newServer := func(name, ver string, opt *server.Options, _ empty) (*web.Server, error) {
-		return server.NewHTTP(name, ver, opt)
+	newServer := func(name, ver string, _ empty, opt ...server.Option) (*web.Server, error) {
+		return server.NewHTTP(name, ver, opt...)
 	}
 
 	a := assert.New(t, false)

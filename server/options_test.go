@@ -18,17 +18,17 @@ import (
 func TestSanitizeOptions(t *testing.T) {
 	a := assert.New(t, false)
 
-	o, err := sanitizeOptions(nil, typeHTTP)
+	o, err := sanitizeOptions(typeHTTP)
 	a.NotError(err).NotNil(o).
-		Equal(o.Location, time.Local).
-		NotNil(o.Logs).
-		NotNil(o.IDGenerator).
-		Equal(o.RequestIDKey, header.XRequestID).
-		NotNil(o.Negotiation).
-		NotZero(len(o.Plugins))
+		Equal(o.location, time.Local).
+		NotNil(o.logs).
+		NotNil(o.idGenerator).
+		Equal(o.requestIDKey, header.XRequestID).
+		NotNil(o.negotiation).
+		NotZero(len(o.plugins))
 
-	o, err = sanitizeOptions(&Options{
-		Negotiation: web.NewNegotiation(language.MustParse("zh-Hant"), nil),
-	}, typeHTTP)
-	a.NotError(err).NotNil(o).Equal(o.Negotiation.Language(), language.MustParse("zh-Hant"))
+	o, err = sanitizeOptions(typeHTTP,
+		WithNegotiation(web.NewNegotiation(language.MustParse("zh-Hant"), nil)),
+	)
+	a.NotError(err).NotNil(o).Equal(o.negotiation.Language(), language.MustParse("zh-Hant"))
 }

@@ -75,9 +75,7 @@ func TestDocument_Handler(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		a := assert.New(t, false)
 		ts := startuptest.NewTestServerStartup(a)
-		s, err := server.NewHTTP("test", "1.0.0", &server.Options{
-			Startup: ts,
-		})
+		s, err := server.NewHTTP("test", "1.0.0", server.WithStartup(ts))
 		a.NotError(err).NotNil(s)
 
 		d := New(s, web.Phrase("test"))

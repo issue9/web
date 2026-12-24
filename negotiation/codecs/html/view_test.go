@@ -24,11 +24,11 @@ import (
 func newServer(a *assert.Assertion, lang string, h *html.HTML) (*web.Server, startuptest.Startup) {
 	ts := startuptest.NewTestServerStartup(a)
 	mt := negotiation.NewMediaType(h, "text/html", "", "", negotiation.PatchKindNone)
-	s, err := server.NewHTTP("test", "1.0.0", &server.Options{
-		Startup:     ts,
-		Negotiation: web.NewNegotiation(language.MustParse(lang), nil).AddMediaType(mt),
-		Logs:        logs.New(handlers.NewTerm(os.Stderr)),
-	})
+	s, err := server.NewHTTP("test", "1.0.0",
+		server.WithStartup(ts),
+		server.WithNegotiation(web.NewNegotiation(language.MustParse(lang), nil).AddMediaType(mt)),
+		server.WithLogs(logs.New(handlers.NewTerm(os.Stderr))),
+	)
 	a.NotError(err).NotNil(s)
 
 	// locale

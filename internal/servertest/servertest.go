@@ -33,6 +33,7 @@ type Server struct {
 	//
 	// 只有在 [NewServer] 的 sec 为 true 时才会有此值
 	Certificates []tls.Certificate
+	Security     bool
 }
 
 // NewServer 创建用于测试的服务数据
@@ -78,6 +79,7 @@ func NewServer(a *assert.Assertion, sec bool) *Server {
 		Client:       client,
 		Port:         addr,
 		Certificates: certs,
+		Security:     sec,
 	}
 }
 

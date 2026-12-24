@@ -30,8 +30,8 @@ func TestCLI(t *testing.T) {
 
 	buf := new(bytes.Buffer)
 	var action string
-	cmd := NewCLI("test", func(name, ver string, opt *server.Options, _ empty) (*web.Server, error) {
-		return server.NewHTTP(name, ver, opt)
+	cmd := NewCLI("test", func(name, ver string, _ empty, opt ...server.Option) (*web.Server, error) {
+		return server.NewHTTP(name, ver, opt...)
 	},
 		WithVersion("1.0.0"),
 		WithConfig(".", "web.yaml"),
@@ -58,8 +58,8 @@ func TestCLI(t *testing.T) {
 	a.NotError(ocli.exec([]string{"app", "-t"})).Equal(buf.String(), msg)
 
 	a.PanicString(func() {
-		var newServer = func(name, ver string, opt *server.Options, _ empty) (*web.Server, error) {
-			return server.NewHTTP(name, ver, opt)
+		var newServer = func(name, ver string, _ empty, opt ...server.Option) (*web.Server, error) {
+			return server.NewHTTP(name, ver, opt...)
 		}
 		NewCLI("", newServer)
 	}, "ID")

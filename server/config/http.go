@@ -80,7 +80,7 @@ type (
 		Trace string           `yaml:"trace,omitempty" json:"trace,omitempty" xml:"trace,omitempty" toml:"trace,omitempty" huml:"trace,omitempty" kdl:"trace,omitempty"`
 		trace web.RouterOption // 由 Trace 字段转换而来
 
-		init       func(*server.Options)
+		init       func([]server.Option) []server.Option
 		httpServer *http.Server
 	}
 
@@ -203,9 +203,9 @@ func (h *httpConfig) buildHTTPServer() {
 }
 
 func (h *httpConfig) buildInit() {
-	h.init = func(o *server.Options) {
+	h.init = func(o []server.Option) []server.Option {
 		if len(h.Headers) > 0 {
-			o.Plugins = append(o.Plugins, web.PluginFunc(func(s *web.Server) {
+			o = append(o, server.WithPlugin(web.PluginFunc(func(s *web.Server) {
 				s.Routers().Use(web.MiddlewareFunc(func(next web.HandlerFunc, _, _, _ string) web.HandlerFunc {
 					return func(ctx *web.Context) web.Responser {
 						for _, hh := range h.Headers {
@@ -214,22 +214,24 @@ func (h *httpConfig) buildInit() {
 						return next(ctx)
 					}
 				}))
-			}))
+			})))
 		}
 
 		if h.CORS != nil {
 			c := h.CORS
 			cors := web.WithCORS(c.Origins, c.AllowHeaders, c.ExposedHeaders, c.MaxAge, c.AllowCredentials)
-			o.RoutersOptions = append(o.RoutersOptions, cors)
+			o = append(o, server.WithRoutersOptions(cors))
 		}
 
 		if h.trace != nil {
-			o.RoutersOptions = append(o.RoutersOptions, h.trace)
+			o = append(o, server.WithRoutersOptions(h.trace))
 		}
 
 		if h.URL != "" {
-			o.RoutersOptions = append(o.RoutersOptions, web.WithPathPrefix(h.URL))
+			o = append(o, server.WithRoutersOptions(web.WithPathPrefix(h.URL)))
 		}
+
+		return o
 	}
 }
 
