@@ -5,91 +5,19 @@
 package web
 
 import (
-	"bytes"
-	"encoding/json/v2"
-	"io"
 	"net/http"
-	"strconv"
 	"testing"
 	"time"
 
 	"github.com/issue9/assert/v6"
 	"github.com/issue9/mux/v10/header"
 
-	"github.com/issue9/web/internal/qheader"
+	"github.com/issue9/web/client"
 	"github.com/issue9/web/negotiation"
+	"github.com/issue9/web/negotiation/codecs"
 	"github.com/issue9/web/problems"
 	"github.com/issue9/web/selector"
 )
-
-func TestClient_NewRequest(t *testing.T) {
-	a := assert.New(t, false)
-	nego := initNegotiation(a, nil)
-
-	sel := selector.NewRoundRobin(false, 1)
-	sel.Update(selector.NewPeer("https://example.com"))
-	mt := negotiation.NewMediaType(newCodec(marshalJSON, unmarshalJSON), header.JSON, "", "", negotiation.PatchKindNone)
-	c := NewClient(nil, nego, sel, mt, header.XRequestID, func() string { return "123" })
-	a.NotNil(c).
-		NotNil(c.mediaType).
-		NotNil(c.Client())
-
-	req, err := c.NewRequest(http.MethodPost, "/post", &object{Age: 11})
-	a.NotError(err).NotNil(req).
-		Equal(req.Header.Get(header.Accept), mediaTypeAccept(mt)).
-		Equal(req.Header.Get(header.XRequestID), "123").
-		Equal(req.Header.Get(header.AcceptEncoding), nego.AcceptEncodingHeader()).
-		Equal(req.Header.Get(header.ContentType), qheader.BuildContentType(header.JSON, header.UTF8))
-}
-
-func TestClient_ParseResponse(t *testing.T) {
-	a := assert.New(t, false)
-	nego := initNegotiation(a, nil)
-
-	sel := selector.NewRoundRobin(false, 1)
-	sel.Update(selector.NewPeer("https://example.com"))
-	mt := negotiation.NewMediaType(newCodec(marshalJSON, unmarshalJSON), header.JSON, "", "", negotiation.PatchKindNone)
-	c := NewClient(nil, nego, sel, mt, "", nil)
-	a.NotNil(c).
-		NotNil(c.mediaType)
-
-	t.Run("empty", func(*testing.T) {
-		resp, problem, err := c.ParseResponse[struct{}, any](&http.Response{})
-		a.NotError(err).Nil(problem).Nil(resp)
-	})
-
-	t.Run("content-length=0", func(*testing.T) {
-		resp := &http.Response{
-			Header: http.Header{},
-		}
-		resp.Header.Set(header.ContentLength, "0")
-		res, problem, err := c.ParseResponse[any, any](resp)
-		a.NotError(err).Nil(res).Nil(problem)
-	})
-
-	t.Run("normal", func(*testing.T) {
-		h := http.Header{}
-		obj := &object{Age: 11}
-		data, err := json.Marshal(obj)
-		a.NotError(err).NotNil(data)
-		body := bytes.NewBuffer(data)
-
-		h.Set(header.ContentLength, strconv.Itoa(body.Len()))
-		h.Set(header.ContentType, qheader.BuildContentType(header.JSON, header.UTF8))
-		h.Set(header.Accept, header.JSON)
-		h.Set(header.AcceptEncoding, "gzip")
-
-		resp := &http.Response{
-			Header:        h,
-			Body:          io.NopCloser(body),
-			StatusCode:    http.StatusOK,
-			ContentLength: int64(body.Len()),
-		}
-
-		rsp, problem, err := c.ParseResponse[object, any](resp)
-		a.NotError(err).Equal(rsp, obj).Nil(problem)
-	})
-}
 
 func TestServer_NewClient(t *testing.T) {
 	a := assert.New(t, false)
@@ -113,7 +41,7 @@ func TestServer_NewClient(t *testing.T) {
 
 	sel := selector.NewRoundRobin(false, 1)
 	sel.Update(selector.NewPeer(s.st.URL))
-	mt := negotiation.NewMediaType(newCodec(marshalJSON, unmarshalJSON), header.JSON, "", "", negotiation.PatchKindNone)
+	mt := negotiation.NewMediaType(codecs.NewJSON[client.Context](), header.JSON, "", "", negotiation.PatchKindNone)
 	c := s.NewClient(s.st.Client, sel, mt)
 	a.NotNil(c)
 
@@ -129,19 +57,20 @@ func TestServer_NewClient(t *testing.T) {
 		Equal(p.Type, problems.AboutBlank).
 		Equal(p.Status, http.StatusMethodNotAllowed)
 
-	resp, p, err = c.Post[object, *object]("/post", nil)
+	resp, p, err = c.Post[object, any]("/post", nil)
 	a.NotError(err).
 		Zero(resp).
 		NotNil(p).
 		Equal(p.Type, problems.AboutBlank).
 		Nil(p.Extensions)
 
-	resp, p, err = c.Post[object, *object]("/post", &object{Age: 1, Name: "invalid"})
+	// 指定具体的 E 类型可获得类型安全的 Extensions
+	resp, typedProblem, err := c.Post[object, *object]("/post", &object{Age: 1, Name: "invalid"})
 	a.NotError(err).
 		Zero(resp).
-		NotNil(p).
-		Equal(p.Type, problems.AboutBlank).
-		Equal(p.Extensions, &object{Name: "name"})
+		NotNil(typedProblem).
+		Equal(typedProblem.Type, problems.AboutBlank).
+		Equal(typedProblem.Extensions, &object{Name: "name"})
 
 	resp, p, err = c.Post[object, any]("/post", &object{Age: 1, Name: "name"})
 	a.NotError(err).

@@ -120,7 +120,7 @@ func (s *Sex) UnmarshalText(v []byte) error {
 
 func TestMarshalWithFormTag(t *testing.T) {
 	a := assert.New(t, false)
-	f := New()
+	f := New[any]()
 
 	// Marshal
 	data, err := f.Marshal(nil, tagObjectData)

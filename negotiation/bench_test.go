@@ -25,9 +25,9 @@ import (
 func BenchmarkNegotiation_Accept(b *testing.B) {
 	a := assert.New(b, false)
 	nego := web.NewNegotiation(language.SimplifiedChinese, nil)
-	nego.AddCodec(codecs.NewJSON(), header.JSON, "application/problem+json", "", negotiation.PatchKindNone).
-		AddCodec(codecs.NewXML(), header.XML, "application/problem+xml", "", negotiation.PatchKindNone).
-		AddCodec(codecs.NewYAML(), "application/test", "application/problem+test", "", negotiation.PatchKindNone)
+	nego.AddCodec(codecs.NewJSON[*web.Context](), header.JSON, "application/problem+json", "", negotiation.PatchKindNone).
+		AddCodec(codecs.NewXML[*web.Context](), header.XML, "application/problem+xml", "", negotiation.PatchKindNone).
+		AddCodec(codecs.NewYAML[*web.Context](), "application/test", "application/problem+test", "", negotiation.PatchKindNone)
 
 	b.ReportAllocs()
 	var item *web.MediaType
@@ -39,9 +39,9 @@ func BenchmarkNegotiation_Accept(b *testing.B) {
 
 func BenchmarkNegotiation_ContentType(b *testing.B) {
 	nego := web.NewNegotiation(language.SimplifiedChinese, nil)
-	nego.AddCodec(codecs.NewJSON(), header.JSON, "application/problem+json", "", negotiation.PatchKindNone).
-		AddCodec(codecs.NewXML(), header.XML, "application/problem+xml", "", negotiation.PatchKindNone).
-		AddCodec(codecs.NewYAML(), "application/test", "application/problem+test", "", negotiation.PatchKindNone)
+	nego.AddCodec(codecs.NewJSON[*web.Context](), header.JSON, "application/problem+json", "", negotiation.PatchKindNone).
+		AddCodec(codecs.NewXML[*web.Context](), header.XML, "application/problem+xml", "", negotiation.PatchKindNone).
+		AddCodec(codecs.NewYAML[*web.Context](), "application/test", "application/problem+test", "", negotiation.PatchKindNone)
 
 	b.Run("charset=utf-8", func(b *testing.B) {
 		a := assert.New(b, false)

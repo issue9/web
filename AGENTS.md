@@ -2,10 +2,11 @@
 
 ## 项目概览
 
+- `client/` 提供访问 Server 服务的方法。
 - `negotiation/` 提供与内容协商的相关功能，包含压缩、编码和本地化乖功能。
 - `openapi/` 用于生成 openapi 的中间件。
 - `problems/` 提供 RFC7807 和 RFC9457 的相关实现。
-- `selector/` 服务选择器。
+- `selector/` 服务负载均衡选择器。
 - `server/` 初始化 Server 对象的相关功能，包含创建微服务、网关和普通的 HTTP 服务等。
 - `server/app` 创建和管理 Server 对象。
 - `server/config` 提供通过配置文件初始化 Server 的方法。

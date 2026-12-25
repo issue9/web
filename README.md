@@ -88,8 +88,8 @@ import (
 
 func newServer() (*web.Server, error) {
 	nego := web.NewNegotiation().
-		AddMediaType(codecs.NewMediaType(codecs.NewJSON(), "application/json", "", "", negotiation.PatchKindNone)).
-		AddMediaType(codecs.NewMediaType(codecs.NewXML(), "application/json", "", "", negotiation.PatchKindNone))
+		AddMediaType(codecs.NewMediaType(codecs.NewJSON[*web.Context](), "application/json", "", "", negotiation.PatchKindNone)).
+		AddMediaType(codecs.NewMediaType(codecs.NewXML[*web.Context](), "application/json", "", "", negotiation.PatchKindNone))
 
 	return server.NewHTTP("app", "1.0.0", &server.Options{Negotiation: nego})
 }

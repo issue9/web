@@ -54,7 +54,7 @@ func (obj *object) UnmarshalForm(data []byte) error {
 
 func TestForm_Marshal(t *testing.T) {
 	a := assert.New(t, false)
-	f := New()
+	f := New[any]()
 
 	formObject := url.Values{}
 	data, err := f.Marshal(nil, formObject)
@@ -82,7 +82,7 @@ func TestForm_Marshal(t *testing.T) {
 
 func TestForm_Unmarshal(t *testing.T) {
 	a := assert.New(t, false)
-	f := New()
+	f := New[any]()
 
 	v := url.Values{}
 	a.NotError(f.Unmarshal(strings.NewReader(""), v))

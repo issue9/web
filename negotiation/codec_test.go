@@ -27,10 +27,10 @@ func TestNewMediaType(t *testing.T) {
 	}, "参数 codec 不能为 nil")
 
 	a.PanicString(func() {
-		negotiation.NewMediaType(codecs.NewJSON(), "", "", "", negotiation.PatchKindNone)
+		negotiation.NewMediaType(codecs.NewJSON[*web.Context](), "", "", "", negotiation.PatchKindNone)
 	}, "参数 name 不能为空")
 
-	codec := codecs.NewJSON()
+	codec := codecs.NewJSON[*web.Context]()
 	nego := negotiation.NewMediaType(codec, "name", "problem", http.MethodPatch, negotiation.PatchKindPatcher)
 	a.Equal(nego.Codec, codec).
 		StrictEqual(nego.Method(), http.MethodPatch).
@@ -53,9 +53,9 @@ func TestNegotiation_Accept(t *testing.T) {
 
 	nego = web.NewNegotiation(language.SimplifiedChinese, nil)
 	a.NotNil(nego)
-	nego.AddCodec(codecs.NewJSON(), header.JSON, "", "", negotiation.PatchKindNone).
-		AddCodec(codecs.NewXML(), header.Plain, "text/plain+problem", "", negotiation.PatchKindNone).
-		AddCodec(codecs.NewXML(), header.XML, "", http.MethodPatch, negotiation.PatchKindNone)
+	nego.AddCodec(codecs.NewJSON[*web.Context](), header.JSON, "", "", negotiation.PatchKindNone).
+		AddCodec(codecs.NewXML[*web.Context](), header.Plain, "text/plain+problem", "", negotiation.PatchKindNone).
+		AddCodec(codecs.NewXML[*web.Context](), header.XML, "", http.MethodPatch, negotiation.PatchKindNone)
 
 	t.Run("JSON", func(t *testing.T) {
 		a := a.New(t)
@@ -128,9 +128,9 @@ func TestNegotiation_ContentType(t *testing.T) {
 	nego := web.NewNegotiation(language.SimplifiedChinese, nil)
 	a.NotNil(nego)
 	nego.AddMediaType(
-		negotiation.NewMediaType(codecs.NewJSON(), header.XML, "", "", negotiation.PatchKindNone),
-		negotiation.NewMediaType(codecs.NewJSON(), header.JSON, "", http.MethodPatch, negotiation.PatchKindNone),
-		negotiation.NewMediaType(codecs.NewJSON(), header.CBOR, "", "QUERY", negotiation.PatchKindNone),
+		negotiation.NewMediaType(codecs.NewJSON[*web.Context](), header.XML, "", "", negotiation.PatchKindNone),
+		negotiation.NewMediaType(codecs.NewJSON[*web.Context](), header.JSON, "", http.MethodPatch, negotiation.PatchKindNone),
+		negotiation.NewMediaType(codecs.NewJSON[*web.Context](), header.CBOR, "", "QUERY", negotiation.PatchKindNone),
 	)
 
 	t.Run(";;;", func(t *testing.T) {
@@ -220,14 +220,14 @@ func TestNegotiation_AddCodec(t *testing.T) {
 	a := assert.New(t, false)
 	nego := web.NewNegotiation(language.SimplifiedChinese, nil)
 
-	a.NotPanic(func() { nego.AddCodec(codecs.NewJSON(), header.JSON, "", "", negotiation.PatchKindNone) })
+	a.NotPanic(func() { nego.AddCodec(codecs.NewJSON[*web.Context](), header.JSON, "", "", negotiation.PatchKindNone) })
 
 	a.PanicString(func() {
-		nego.AddCodec(codecs.NewJSON(), header.JSON, "", "", negotiation.PatchKindNone)
+		nego.AddCodec(codecs.NewJSON[*web.Context](), header.JSON, "", "", negotiation.PatchKindNone)
 	}, "存在重复的项 "+header.JSON)
 
 	t.Run("AcceptHeader", func(t *testing.T) {
-		mt := negotiation.NewMediaType(codecs.NewJSON(), header.Plain, "", "", negotiation.PatchKindNone)
+		mt := negotiation.NewMediaType(codecs.NewJSON[*web.Context](), header.Plain, "", "", negotiation.PatchKindNone)
 		e := web.NewNegotiation(language.SimplifiedChinese, nil).AddMediaType(mt)
 		a.Equal(e.AcceptHeader(), header.Plain).
 			Empty(e.AcceptPatchHeader()).
@@ -235,7 +235,7 @@ func TestNegotiation_AddCodec(t *testing.T) {
 	})
 
 	t.Run("AcceptPatchHeader", func(t *testing.T) {
-		mt := negotiation.NewMediaType(codecs.NewJSON(), header.Plain, "", http.MethodPatch, negotiation.PatchKindNone)
+		mt := negotiation.NewMediaType(codecs.NewJSON[*web.Context](), header.Plain, "", http.MethodPatch, negotiation.PatchKindNone)
 		e := web.NewNegotiation(language.SimplifiedChinese, nil).AddMediaType(mt)
 		a.Equal(e.AcceptPatchHeader(), header.Plain).
 			Empty(e.AcceptHeader()).
@@ -243,7 +243,7 @@ func TestNegotiation_AddCodec(t *testing.T) {
 	})
 
 	t.Run("AcceptQueryHeader", func(t *testing.T) {
-		mt := negotiation.NewMediaType(codecs.NewJSON(), header.Plain, "", "QUERY", negotiation.PatchKindNone)
+		mt := negotiation.NewMediaType(codecs.NewJSON[*web.Context](), header.Plain, "", "QUERY", negotiation.PatchKindNone)
 		e := web.NewNegotiation(language.SimplifiedChinese, nil).AddMediaType(mt)
 		a.Equal(e.AcceptQueryHeader(), header.Plain).
 			Empty(e.AcceptHeader()).
@@ -251,11 +251,11 @@ func TestNegotiation_AddCodec(t *testing.T) {
 	})
 
 	t.Run("Accept", func(t *testing.T) {
-		mt1 := negotiation.NewMediaType(codecs.NewJSON(), "application/sql", "", "QUERY", negotiation.PatchKindNone)
-		mt2 := negotiation.NewMediaType(codecs.NewJSON(), "text/plain", "", "", negotiation.PatchKindNone)
-		mt3 := negotiation.NewMediaType(codecs.NewJSON(), "application/json-patch+json", "", http.MethodPatch, negotiation.PatchKindNone)
-		mt4 := negotiation.NewMediaType(codecs.NewJSON(), "application/json-merge+json", "", http.MethodPatch, negotiation.PatchKindNone)
-		mt5 := negotiation.NewMediaType(codecs.NewJSON(), "application/cbor", "", "", negotiation.PatchKindNone)
+		mt1 := negotiation.NewMediaType(codecs.NewJSON[*web.Context](), "application/sql", "", "QUERY", negotiation.PatchKindNone)
+		mt2 := negotiation.NewMediaType(codecs.NewJSON[*web.Context](), "text/plain", "", "", negotiation.PatchKindNone)
+		mt3 := negotiation.NewMediaType(codecs.NewJSON[*web.Context](), "application/json-patch+json", "", http.MethodPatch, negotiation.PatchKindNone)
+		mt4 := negotiation.NewMediaType(codecs.NewJSON[*web.Context](), "application/json-merge+json", "", http.MethodPatch, negotiation.PatchKindNone)
+		mt5 := negotiation.NewMediaType(codecs.NewJSON[*web.Context](), "application/cbor", "", "", negotiation.PatchKindNone)
 		e := web.NewNegotiation(language.SimplifiedChinese, nil).AddMediaType(mt1, mt2, mt3, mt4, mt5)
 		a.Equal(e.AcceptQueryHeader(), "application/sql").
 			Equal(e.AcceptHeader(), "text/plain, application/cbor").

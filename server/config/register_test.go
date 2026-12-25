@@ -10,6 +10,7 @@ import (
 	"github.com/issue9/assert/v6"
 	"github.com/issue9/config"
 
+	"github.com/issue9/web"
 	"github.com/issue9/web/negotiation/codecs"
 )
 
@@ -35,11 +36,11 @@ func TestRegisterCodec(t *testing.T) {
 	v, f := codecFactory.get("json")
 	a.True(f).NotNil(v)
 
-	RegisterCodec(codecs.NewJSON(), "json2")
+	RegisterCodec(codecs.NewJSON[*web.Context](), "json2")
 	v, f = codecFactory.get("json2")
 	a.True(f).NotNil(v)
 
 	a.PanicString(func() {
-		RegisterCodec(codecs.NewJSON(), "json2")
+		RegisterCodec(codecs.NewJSON[*web.Context](), "json2")
 	}, "存在同名的媒体类型:json2")
 }

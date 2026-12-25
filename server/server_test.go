@@ -46,8 +46,8 @@ func newOptions(a *assert.Assertion, o ...Option) []Option {
 	)
 
 	ret = append(ret, WithNegotiation(web.NewNegotiation(language.English, nil).
-		AddCodec(codecs.NewJSON(), header.JSON, "application/problem+json", "", negotiation.PatchKindNone).
-		AddCodec(codecs.NewXML(), header.XML, "application/problem+xml", "", negotiation.PatchKindNone),
+		AddCodec(codecs.NewJSON[*web.Context](), header.JSON, "application/problem+json", "", negotiation.PatchKindNone).
+		AddCodec(codecs.NewXML[*web.Context](), header.XML, "application/problem+xml", "", negotiation.PatchKindNone),
 	))
 
 	return append(ret, o...)

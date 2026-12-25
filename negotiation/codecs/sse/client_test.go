@@ -59,7 +59,7 @@ func TestMessage_append(t *testing.T) {
 func TestOnMessage(t *testing.T) {
 	a := assert.New(t, false)
 	ts := startuptest.NewHTTPServerStartup(a, false)
-	mt := codecs.NewMediaType(codecs.NewNOP(), Mimetype, Mimetype, "", negotiation.PatchKindNone)
+	mt := codecs.NewMediaType(codecs.NewNOP[*web.Context](), Mimetype, Mimetype, "", negotiation.PatchKindNone)
 	s, err := server.NewHTTP("test",
 		server.WithVersion("1.0.0"),
 		server.WithStartup(ts),

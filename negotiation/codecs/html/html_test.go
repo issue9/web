@@ -14,8 +14,8 @@ import (
 )
 
 var (
-	_ Marshaler    = &web.Problem{}
-	_ codecs.Codec = &HTML{}
+	_ Marshaler                  = &web.Problem{}
+	_ codecs.Codec[*web.Context] = &HTML{}
 )
 
 func TestGetName(t *testing.T) {
