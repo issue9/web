@@ -16,7 +16,10 @@ import (
 	"github.com/issue9/web"
 )
 
-var _ service.Interface = &app{}
+var (
+	_ service.Interface = &app{}
+	_ App               = &app{}
+)
 
 func TestStatusString(t *testing.T) {
 	a := assert.New(t, false)

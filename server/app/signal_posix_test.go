@@ -2,12 +2,13 @@
 //
 // SPDX-License-Identifier: MIT
 
+//go:build linux || unix
+
 package app
 
 import (
 	"net/http"
 	"os"
-	"runtime"
 	"syscall"
 	"testing"
 	"time"
@@ -15,16 +16,7 @@ import (
 	"github.com/issue9/assert/v6"
 )
 
-var (
-	_ App = &app{}
-	_ App = &cli{}
-)
-
 func TestSignalHUP(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		return
-	}
-
 	a := assert.New(t, false)
 
 	exit := make(chan struct{}, 10)
