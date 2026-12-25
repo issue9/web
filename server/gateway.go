@@ -6,6 +6,7 @@ package server
 
 import (
 	"github.com/issue9/web"
+	"github.com/issue9/web/locales"
 	"github.com/issue9/web/server/registry"
 )
 
@@ -15,23 +16,28 @@ type gatewayStartup struct {
 }
 
 // NewGateway 声明微服务的网关
-//
-// [options.Mapper] 和 [options.Peer] 不能为空。
-func NewGateway(id, version string, o ...Option) (*web.Server, error) {
-	opt, err := sanitizeOptions(typeGateway, o...)
+func NewGateway(id string, reg registry.Registry, mapper map[string]web.RouterMatcher, o ...Option) (*web.Server, error) {
+	opt, err := sanitizeOptions(o...)
 	if err != nil {
 		return nil, newParamError("o", err)
 	}
 
+	if reg == nil {
+		return nil, locales.NewFieldError("Registry", locales.CanNotBeEmpty)
+	}
+	if len(mapper) == 0 {
+		return nil, locales.NewFieldError("Mapper", locales.CanNotBeEmpty)
+	}
+
 	gs := &gatewayStartup{
-		registry: opt.registry,
+		registry: reg,
 		Startup:  opt.startup,
 	}
 
 	opt.startup = gs
-	gateway := opt.newServer(id, version)
+	gateway := opt.newServer(id)
 
-	for name, match := range opt.mapper {
+	for name, match := range mapper {
 		proxy := gs.registry.ReverseProxy(name, gateway)
 		gateway.Routers().New(name, match).Any("{path}", func(ctx *web.Context) web.Responser {
 			proxy.ServeHTTP(ctx, ctx.Request())

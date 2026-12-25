@@ -16,8 +16,6 @@ import (
 	"github.com/issue9/web"
 )
 
-type empty struct{}
-
 var _ service.Interface = &app{}
 
 func TestStatusString(t *testing.T) {

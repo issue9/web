@@ -18,11 +18,12 @@ import (
 
 func newTestServer(a *assert.Assertion) (*web.Server, startuptest.Startup) {
 	startup := startuptest.NewHTTPServerStartup(a, false)
-	srv, err := server.NewHTTP("test", "1.0.0",
-		server.WithLogs(logs.New(
+	srv, err := server.NewHTTP("test",
+		server.WithVersion("1.0.0"),
+		server.WithLogs(
 			handlers.NewTerm(os.Stderr, handlers.WithTermTimeLayout(logs.NanoLayout)),
 			logs.WithLevels(logs.AllLevels()...), logs.WithLocation(true), logs.WithCreated(true),
-		)),
+		),
 		server.WithStartup(startup),
 	)
 

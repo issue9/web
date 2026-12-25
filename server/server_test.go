@@ -38,12 +38,12 @@ func newOptions(a *assert.Assertion, o ...Option) []Option {
 
 	// 默认重定向到 os.Stderr
 	ret = append(ret, WithLogs(
-		logs.New(handlers.NewTerm(os.Stderr, handlers.WithTermTimeLayout(logs.NanoLayout)),
-			logs.WithLocation(true),
-			logs.WithCreated(true),
-			logs.WithLevels(logs.AllLevels()...),
-		),
-	))
+		handlers.NewTerm(os.Stderr, handlers.WithTermTimeLayout(logs.NanoLayout)),
+		logs.WithLocation(true),
+		logs.WithCreated(true),
+		logs.WithLevels(logs.AllLevels()...),
+	),
+	)
 
 	ret = append(ret, WithNegotiation(web.NewNegotiation(language.English, nil).
 		AddCodec(codecs.NewJSON(), header.JSON, "application/problem+json", "", negotiation.PatchKindNone).
@@ -55,11 +55,10 @@ func newOptions(a *assert.Assertion, o ...Option) []Option {
 
 func newService(a *assert.Assertion, name string, reg registry.Registry, c cache.Driver) (*web.Server, startuptest.Startup) {
 	startup := startuptest.NewHTTPServerStartup(a, false)
-	srv, err := NewService(name, "0.1.0", newOptions(a,
+	srv, err := NewService(name, reg, selector.NewPeer(startup.URL()), newOptions(a,
+		WithVersion("0.1.0"),
 		WithCache(c),
 		WithStartup(startup),
-		WithRegistry(reg),
-		WithPeer(selector.NewPeer(startup.URL())),
 	)...)
 	a.NotError(err).NotNil(srv)
 

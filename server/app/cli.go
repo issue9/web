@@ -63,8 +63,8 @@ func WithCommand(cmd ...*cmdopt.Command) CLIOption {
 
 // WithConfig 指定构建配置对象的参数
 //
-// dir 配置文件所在的目录，具体参数说明可参考 [config.Load] 中 configDir 参数的说明。
-// filename 配置文件的文件名，具体参数说明可参考 [config.Load] 中 filename 参数的说明。
+// dir 配置文件所在的目录，具体参数说明可参考 [config.loadConfig] 中 configDir 参数的说明。
+// filename 配置文件的文件名，具体参数说明可参考 [config.loadConfig] 中 filename 参数的说明。
 func WithConfig(dir, filename string) CLIOption {
 	return func(o *cliOptions) {
 		o.configDir = dir
@@ -124,7 +124,7 @@ func WithErrorHanding(e flag.ErrorHandling) CLIOption {
 // 如果该值不为 nil，将会注册 daemon 子命令，提供用以将当前应用转换为守护进程的相关操作。
 func WithDaemon(d *DaemonConfig) CLIOption { return func(o *cliOptions) { o.daemonConfig = d } }
 
-type cli[T comparable] struct {
+type cli struct {
 	App
 	exec func([]string) error
 }
@@ -138,18 +138,18 @@ type cli[T comparable] struct {
 //   - daemon 守护进程子命令；
 //   - serve 启动服务子命令；
 //
-// T 表示的是配置文件中的用户自定义数据类型，可参考 [config.Load] 中有关 User 的说明。
+// T 表示的是配置文件中的用户自定义数据类型，可参考 [config.loadConfig] 中有关 User 的说明。
 //
 // newServer 为初始化 [web.Server] 的方法，其原型为
 //
-//	func(id, version string,  user T, o...server.Option)
+//	func(id, version string,  user T)
 //
-// o 和 user 为从配置文件加载的数据信息；
+// user 为从配置文件加载的数据信息；
 //
 // 如果是 [cliOptions] 本身字段设置有问题会直接 panic。
-func NewCLI[T comparable](
+func NewCLI(
 	id string,
-	newServer func(string, string, T, ...server.Option) (*web.Server, error),
+	newServer func(dir, filename, id, version string) (*web.Server, error),
 	o ...CLIOption,
 ) App {
 	if id == "" {
@@ -162,7 +162,7 @@ func NewCLI[T comparable](
 
 	opts := &cliOptions{
 		commands:        []*cmdopt.Command{},
-		version:         GetVersion(""),
+		version:         web.GetAppVersion(""),
 		output:          os.Stdout,
 		configDir:       "",
 		configFilename:  "",
@@ -178,14 +178,10 @@ func NewCLI[T comparable](
 	}
 
 	app := newApp(opts.shutdownTimeout, func() (*web.Server, error) {
-		opt, user, err := config.Load[T](opts.configDir, opts.configFilename)
-		if err != nil {
-			return nil, web.NewStackError(err)
-		}
-		return newServer(id, opts.version, user, opt...)
+		return newServer(opts.configDir, opts.configFilename, id, opts.version)
 	})
 
-	return &cli[T]{
+	return &cli{
 		App: app,
 		exec: func(args []string) error {
 			rootCmd := func(fs *flag.FlagSet) cmdopt.DoFunc {
@@ -199,7 +195,7 @@ func NewCLI[T comparable](
 					}
 
 					if *t {
-						_, _, err := config.Load[T](opts.configDir, opts.configFilename)
+						err := config.CheckConfigSyntax(opts.configDir, opts.configFilename)
 						if err != nil {
 							var msg string
 							if le, ok := err.(web.LocaleStringer); ok { // 对错误信息进行本地化转换
@@ -265,7 +261,7 @@ func NewCLI[T comparable](
 	}
 }
 
-func (cmd *cli[T]) Exec() error { return cmd.exec(os.Args) }
+func (cmd *cli) Exec() error { return cmd.exec(os.Args) }
 
 func (o *cliOptions) sanitize(id string) error {
 	if o.printer == nil {
@@ -277,7 +273,7 @@ func (o *cliOptions) sanitize(id string) error {
 	}
 
 	if o.version == "" {
-		o.version = GetVersion("")
+		o.version = web.GetAppVersion("")
 		if o.version == "" {
 			return locales.NewFieldError("Version", locales.CanNotBeEmpty)
 		}

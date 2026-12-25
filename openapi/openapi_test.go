@@ -17,7 +17,8 @@ import (
 )
 
 func newServer(a *assert.Assertion) *web.Server {
-	s, err := server.NewHTTP("test", "1.0.0",
+	s, err := server.NewHTTP("test",
+		server.WithVersion("1.0.0"),
 		server.WithStartup(web.NewHTTPServerStartup(&http.Server{Addr: ":8080"})),
 	)
 	a.NotError(err).NotNil(s)

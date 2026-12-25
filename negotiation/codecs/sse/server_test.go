@@ -30,14 +30,15 @@ func TestServer(t *testing.T) {
 	a := assert.New(t, false)
 	ts := startuptest.NewHTTPServerStartup(a, false)
 	mt := negotiation.NewMediaType(codecs.NewJSON(), header.JSON, "", "", negotiation.PatchKindNone)
-	s, err := server.NewHTTP("test", "1.0.0",
+	s, err := server.NewHTTP("test",
+		server.WithVersion("1.0.0"),
 		server.WithStartup(ts),
 		server.WithNegotiation(web.NewNegotiation(language.SimplifiedChinese, nil).AddMediaType(mt)),
-		server.WithLogs(logs.New(
+		server.WithLogs(
 			handlers.NewTerm(os.Stderr, handlers.WithTermTimeLayout(logs.MicroLayout)),
 			logs.WithCreated(true),
 			logs.WithLevels(logs.AllLevels()...),
-		)),
+		),
 	)
 	a.NotError(err).NotNil(s)
 	e := NewServer[int64](s, 50*time.Millisecond, 5*time.Second, 10, web.StringPhrase("sse"))

@@ -16,11 +16,15 @@ import (
 
 	"github.com/issue9/web"
 	"github.com/issue9/web/locales"
-	"github.com/issue9/web/server"
 	"github.com/issue9/web/server/config"
 )
 
-var _ App = &cli[int]{}
+var _ App = &cli{}
+
+func newServer(dir, filename, name, ver string) (*web.Server, error) {
+	s, _, err := config.LoadHTTP[any](dir, filename, name, ver)
+	return s, err
+}
 
 func TestCLI(t *testing.T) {
 	a := assert.New(t, false)
@@ -30,9 +34,7 @@ func TestCLI(t *testing.T) {
 
 	buf := new(bytes.Buffer)
 	var action string
-	cmd := NewCLI("test", func(name, ver string, _ empty, opt ...server.Option) (*web.Server, error) {
-		return server.NewHTTP(name, ver, opt...)
-	},
+	cmd := NewCLI("test", newServer,
 		WithVersion("1.0.0"),
 		WithConfig(".", "web.yaml"),
 		WithShutdownTimeout(shutdownTimeout),
@@ -47,7 +49,7 @@ func TestCLI(t *testing.T) {
 			},
 		}),
 	)
-	ocli := cmd.(*cli[empty])
+	ocli := cmd.(*cli)
 	a.NotError(ocli.exec([]string{"app", "-v"})).Contains(buf.String(), "1.0.0")
 
 	buf.Reset()
@@ -57,12 +59,7 @@ func TestCLI(t *testing.T) {
 	msg := web.Phrase("syntax OK").LocaleString(p) + "\n"
 	a.NotError(ocli.exec([]string{"app", "-t"})).Equal(buf.String(), msg)
 
-	a.PanicString(func() {
-		var newServer = func(name, ver string, _ empty, opt ...server.Option) (*web.Server, error) {
-			return server.NewHTTP(name, ver, opt...)
-		}
-		NewCLI("", newServer)
-	}, "ID")
+	a.PanicString(func() { NewCLI("", newServer) }, "ID")
 }
 
 func TestCLI_sanitize(t *testing.T) {

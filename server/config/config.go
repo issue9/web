@@ -30,6 +30,7 @@ import (
 	"github.com/issue9/web/locales"
 	"github.com/issue9/web/selector"
 	"github.com/issue9/web/server"
+	"github.com/issue9/web/server/registry"
 )
 
 type ConfigFilter interface {
@@ -148,7 +149,53 @@ type configOf[T comparable] struct {
 	init []func([]server.Option) []server.Option
 }
 
-// Load 从配置文件初始化 [server.options] 对象
+func loadConfig[T comparable](configDir, filename string) (
+	opts []server.Option, mapper map[string]mux.Matcher, peer selector.Peer, registry registry.Registry, user T, err error,
+) {
+	if filename == "" {
+		tag, err := localeutil.DetectUserLanguageTag()
+		if err != nil {
+			return nil, nil, nil, nil, user, web.NewStackError(err)
+		}
+
+		conf, err := config.Dir(nil, configDir)
+		if err != nil {
+			return nil, nil, nil, nil, user, web.NewStackError(err)
+		}
+
+		opts = []server.Option{server.WithNegotiation(web.NewNegotiation(tag, conf))}
+	} else {
+		conf, err := loadConfigOf[T](configDir, filename)
+		if err != nil {
+			return nil, nil, nil, nil, user, web.NewStackError(err)
+		}
+
+		opts = []server.Option{
+			server.WithLocation(conf.location),
+			server.WithCache(conf.cache),
+			server.WithStartup(web.NewHTTPServerStartup(conf.HTTP.httpServer)),
+			server.WithLogs(conf.Logs.handler, conf.Logs.options...),
+			server.WithIDGenerator(conf.idGenerator),
+			server.WithRequestIDKey(conf.HTTP.RequestID),
+			server.WithNegotiation(conf.negotiation),
+		}
+
+		for _, i := range conf.init {
+			opts = i(opts)
+		}
+
+		user = conf.User
+		mapper = conf.mapper
+		peer = conf.peer
+		if conf.Registry != nil {
+			registry = conf.Registry.registry
+		}
+	}
+
+	return opts, mapper, peer, registry, user, nil
+}
+
+// LoadHTTP 从配置文件初始化 HTTP 服务对象
 //
 // configDir 项目配置文件所在的目录。
 // 有以下几种前缀用于指定不同的保存目录：
@@ -163,11 +210,11 @@ type configOf[T comparable] struct {
 // 文件的序列化方法由 [RegisterFileSerializer] 注册的列表中根据 filename 的扩展名进行查找。
 //
 // T 表示用户自定义的数据项，该数据来自配置文件中的 user 字段。
-// 如果实现了 [config.Sanitizer] 接口，则在加载后调用该接口；
+// 如果实现了 [ConfigFilter] 接口，则在加载后调用该接口；
 //
 // # 配置文件
 //
-// 对于配置文件各个字段的定义，可参考当前目录下的 CONFIG.html。
+// 对于配置文件各个字段的定义，可参考当前目录下的 [README.md]。
 // 配置文件中除了固定的字段之外，还提供了泛型变量 User 用于指定用户自定义的额外字段。
 //
 // # 注册函数
@@ -178,42 +225,52 @@ type configOf[T comparable] struct {
 //
 // 所有的注册函数处理逻辑上都相似，碰上同名的会覆盖，否则是添加。
 // 且默认情况下都提供了一些可选项，只有在用户需要额外添加自己的内容时才需要调用注册函数。
-func Load[T comparable](configDir, filename string) ([]server.Option, T, error) {
-	var zero T
-	if filename == "" {
-		tag, err := localeutil.DetectUserLanguageTag()
-		if err != nil {
-			return nil, zero, nil
-		}
-
-		conf, err := config.Dir(nil, configDir)
-		if err != nil {
-			return nil, zero, err
-		}
-
-		return []server.Option{server.WithNegotiation(web.NewNegotiation(tag, conf))}, zero, nil
-	}
-
-	conf, err := loadConfigOf[T](configDir, filename)
+func LoadHTTP[T comparable](configDir, filename, id, version string) (*web.Server, T, error) {
+	opts, _, _, _, user, err := loadConfig[T](configDir, filename)
 	if err != nil {
-		return nil, zero, web.NewStackError(err)
+		return nil, user, err
 	}
+	opts = append(opts, server.WithVersion(version))
 
-	o := []server.Option{
-		server.WithLocation(conf.location),
-		server.WithCache(conf.cache),
-		server.WithStartup(web.NewHTTPServerStartup(conf.HTTP.httpServer)),
-		server.WithLogs(conf.Logs.logs),
-		server.WithIDGenerator(conf.idGenerator),
-		server.WithRequestIDKey(conf.HTTP.RequestID),
-		server.WithNegotiation(conf.negotiation),
+	s, err := server.NewHTTP(id, opts...)
+	if err != nil {
+		return nil, user, err
 	}
+	return s, user, nil
+}
 
-	for _, i := range conf.init {
-		o = i(o)
+// LoadService 从配置文件初始化微服务对象
+//
+// 参数说明可参考 [LoadHTTP]。
+func LoadService[T comparable](configDir, filename, id, version string) (*web.Server, T, error) {
+	opts, _, peer, registry, user, err := loadConfig[T](configDir, filename)
+	if err != nil {
+		return nil, user, err
 	}
+	opts = append(opts, server.WithVersion(version))
 
-	return o, conf.User, nil
+	s, err := server.NewService(id, registry, peer, opts...)
+	if err != nil {
+		return nil, user, err
+	}
+	return s, user, nil
+}
+
+// LoadGateway 从配置文件初始化网关务对象
+//
+// 参数说明可参考 [LoadHTTP]。
+func LoadGateway[T comparable](configDir, filename, id, version string) (*web.Server, T, error) {
+	opts, mapper, _, registry, user, err := loadConfig[T](configDir, filename)
+	if err != nil {
+		return nil, user, err
+	}
+	opts = append(opts, server.WithVersion(version))
+
+	s, err := server.NewGateway(id, registry, mapper, opts...)
+	if err != nil {
+		return nil, user, err
+	}
+	return s, user, nil
 }
 
 func (conf *configOf[T]) filter() filter.Map {
@@ -291,8 +348,8 @@ func (conf *configOf[T]) buildTimezone(f *filter.Filter) {
 }
 
 // CheckConfigSyntax 检测配置项语法是否正确
-func CheckConfigSyntax[T comparable](configDir, filename string) error {
-	_, err := loadConfigOf[T](configDir, filename)
+func CheckConfigSyntax(configDir, filename string) error {
+	_, err := loadConfigOf[any](configDir, filename)
 	return err
 }
 

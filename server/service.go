@@ -6,6 +6,7 @@ package server
 
 import (
 	"github.com/issue9/web"
+	"github.com/issue9/web/locales"
 	"github.com/issue9/web/selector"
 	"github.com/issue9/web/server/registry"
 )
@@ -17,21 +18,26 @@ type serviceStartup struct {
 }
 
 // NewService 声明微服务节点
-//
-// [options.Registry] 和 [options.Peer] 不能为空。
-func NewService(id, version string, o ...Option) (*web.Server, error) {
-	opt, err := sanitizeOptions(typeService, o...)
+func NewService(id string, reg registry.Registry, peer selector.Peer, o ...Option) (*web.Server, error) {
+	opt, err := sanitizeOptions(o...)
 	if err != nil {
 		return nil, newParamError("o", err)
 	}
 
+	if reg == nil {
+		return nil, locales.NewFieldError("Registry", locales.CanNotBeEmpty)
+	}
+	if peer == nil {
+		return nil, locales.NewFieldError("Peer", locales.CanNotBeEmpty)
+	}
+
 	opt.startup = &serviceStartup{
-		registry: opt.registry,
-		peer:     opt.peer,
+		registry: reg,
+		peer:     peer,
 		Startup:  opt.startup,
 	}
 
-	return opt.newServer(id, version), nil
+	return opt.newServer(id), nil
 }
 
 func (startup *serviceStartup) Serve(s *web.Server) error {

@@ -45,11 +45,11 @@ func buildFilter() (filter.Map, *filter.Filter) {
 func TestLoad(t *testing.T) {
 	a := assert.New(t, false)
 
-	s, data, err := Load[empty]("./testdata", "web.yaml")
+	s, data, err := LoadHTTP[empty]("./testdata", "web.yaml", "app", "1.0.0")
 	a.NotError(err).NotNil(s).Equal(data, empty{}).
-		True(len(s) > 3) // 仅 plugins 已经有以下三个了 cache, idgen, logs
+		StrictEqual(s.ID(), "app").StrictEqual(s.Version(), "1.0.0")
 
-	s, data, err = Load[empty]("./testdata/not-exists", "web.yaml")
+	s, data, err = LoadHTTP[empty]("./testdata/not-exists", "web.yaml", "app", "1.0.0")
 	a.ErrorIs(err, fs.ErrNotExist).Nil(s).Equal(data, empty{})
 }
 

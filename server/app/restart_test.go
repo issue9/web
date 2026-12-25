@@ -13,14 +13,11 @@ import (
 	"time"
 
 	"github.com/issue9/assert/v6"
-
-	"github.com/issue9/web"
-	"github.com/issue9/web/server"
 )
 
 var (
 	_ App = &app{}
-	_ App = &cli[empty]{}
+	_ App = &cli{}
 )
 
 func TestSignalHUP(t *testing.T) {
@@ -28,14 +25,10 @@ func TestSignalHUP(t *testing.T) {
 		return
 	}
 
-	newServer := func(name, ver string, _ empty, opt ...server.Option) (*web.Server, error) {
-		return server.NewHTTP(name, ver, opt...)
-	}
-
 	a := assert.New(t, false)
 
 	exit := make(chan struct{}, 10)
-	c := NewCLI("test", newServer, WithVersion("1.0.0"), WithConfig(".", "web.yaml")).(*cli[empty])
+	c := NewCLI("test", newServer, WithVersion("1.0.0"), WithConfig(".", "web.yaml")).(*cli)
 	SignalHUP(c)
 
 	go func() {

@@ -21,7 +21,7 @@ func TestNewService(t *testing.T) {
 	a := assert.New(t, false)
 
 	// Registry 和 Peer 是空的
-	srv, err := NewService("app", "0.1.0", newOptions(a)...)
+	srv, err := NewService("app", nil, nil, newOptions(a)...)
 	a.Error(err).Nil(srv)
 
 	c := memory.New()

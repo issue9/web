@@ -18,7 +18,7 @@ import (
 func TestSanitizeOptions(t *testing.T) {
 	a := assert.New(t, false)
 
-	o, err := sanitizeOptions(typeHTTP)
+	o, err := sanitizeOptions()
 	a.NotError(err).NotNil(o).
 		Equal(o.location, time.Local).
 		NotNil(o.logs).
@@ -27,7 +27,7 @@ func TestSanitizeOptions(t *testing.T) {
 		NotNil(o.negotiation).
 		NotZero(len(o.plugins))
 
-	o, err = sanitizeOptions(typeHTTP,
+	o, err = sanitizeOptions(
 		WithNegotiation(web.NewNegotiation(language.MustParse("zh-Hant"), nil)),
 	)
 	a.NotError(err).NotNil(o).Equal(o.negotiation.Language(), language.MustParse("zh-Hant"))

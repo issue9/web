@@ -43,18 +43,18 @@ func TestNewGateway(t *testing.T) {
 	time.Sleep(500 * time.Millisecond)
 
 	// Registry 和 Mapper 是空的
-	g, err := NewGateway("app", "0.1.0", newOptions(a)...)
-	a.Equal(err, newParamError("o", locales.NewFieldError("Registry", locales.CanNotBeEmpty))).Nil(g)
+	g, err := NewGateway("app", nil, nil, newOptions(a, WithVersion("0.1.0"))...)
+	a.Equal(err, locales.NewFieldError("Registry", locales.CanNotBeEmpty)).Nil(g)
 
+	mapper := map[string]mux.Matcher{
+		"s1": mux.NewPathVersion("", "/s1"),
+		"s2": mux.NewPathVersion("", "/s2"),
+	}
 	sg := startuptest.NewServerStartup(a)
-	g, err = NewGateway("app", "0.1.0", newOptions(a,
+	g, err = NewGateway("app", reg, mapper, newOptions(a,
+		WithVersion("0.1.0"),
 		WithCache(c),
 		WithStartup(sg),
-		WithRegistry(reg),
-		WithMapper(map[string]mux.Matcher{
-			"s1": mux.NewPathVersion("", "/s1"),
-			"s2": mux.NewPathVersion("", "/s2"),
-		}),
 	)...)
 	a.NotError(err).NotNil(g)
 	a.Equal(g.ID(), "app").Equal(g.Version(), "0.1.0")

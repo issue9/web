@@ -57,7 +57,8 @@ type logsConfig struct {
 	// 为空表示 [handlers.NewNop] 返回的对象。
 	Handlers []*logHandlerConfig `xml:"handlers>handler" json:"handlers" yaml:"handlers" toml:"handlers" huml:"handlers" kdl:"handlers"`
 
-	logs    *logs.Logs
+	handler logs.Handler
+	options []logs.Option
 	cleanup []func() error
 }
 
@@ -137,8 +138,8 @@ func (conf *configOf[T]) buildLogs(f *filter.Filter) {
 
 func (conf *logsConfig) build(f *filter.Filter) {
 	defer func() {
-		if conf.logs == nil {
-			conf.logs = logs.New(handlers.NewNop())
+		if conf.handler == nil {
+			conf.handler = handlers.NewNop()
 		}
 	}()
 
@@ -175,7 +176,9 @@ func (conf *logsConfig) build(f *filter.Filter) {
 	if f.HasError() {
 		return
 	}
-	conf.logs = logs.New(h, o...)
+
+	conf.handler = h
+	conf.options = o
 	conf.cleanup = c
 }
 

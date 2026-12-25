@@ -5,7 +5,6 @@
 package server
 
 import (
-	"maps"
 	"net/http"
 	"time"
 
@@ -22,8 +21,6 @@ import (
 	"github.com/issue9/web/locales"
 	"github.com/issue9/web/negotiation"
 	"github.com/issue9/web/negotiation/codecs"
-	"github.com/issue9/web/selector"
-	"github.com/issue9/web/server/registry"
 )
 
 const DefaultConfigDir = "@.config" // 默认的配置目录地址
@@ -35,6 +32,11 @@ const (
 )
 
 type Option func(*options)
+
+// WithVersion 指定版本号
+//
+// 如果未指定，则会尝试调用 [web.GetAppVersion] 获取一个默认值。
+func WithVersion(v string) Option { return func(o *options) { o.version = v } }
 
 // WithLocation 指定服务器时区
 //
@@ -49,7 +51,9 @@ func WithCache(c cache.Driver) Option { return func(o *options) { o.cache = c } 
 // WithLogs 指定日志系统
 //
 // 如果此值为空则初始化一个空的日志系统，不会输出任何信息。
-func WithLogs(l *logs.Logs) Option { return func(o *options) { o.logs = l } }
+func WithLogs(h logs.Handler, opt ...logs.Option) Option {
+	return func(o *options) { o.logs = logs.New(h, opt...) }
+}
 
 // WithStartup 指定服务的启动器
 //
@@ -89,27 +93,11 @@ func WithPlugin(p ...web.Plugin) Option {
 	return func(o *options) { o.plugins = append(o.plugins, p...) }
 }
 
-// WithRegistry 指定注册中心实例
-//
-// NOTE: 仅在 [NewService] 和 [NewGateway] 中才会有效果。
-func WithRegistry(r registry.Registry) Option { return func(o *options) { o.registry = r } }
-
-// WithPeer 指定微服务终端的地址
-//
-// NOTE: 仅在 [NewService] 中才会有效果。
-func WithPeer(p selector.Peer) Option { return func(o *options) { o.peer = p } }
-
-// WithMapper 指定微服务网关时的 URL 映射关系
-//
-// NOTE: 仅在 [NewGateway] 中才会有效果。
-func WithMapper(m map[string]web.RouterMatcher) Option {
-	return func(o *options) { maps.Copy(o.mapper, m) }
-}
-
 // options 初始化 [web.Server] 的参数
 //
 // NOTE: 这些参数都有默认值，且无法在 [web.Server] 初始化之后进行更改。
 type options struct {
+	version        string
 	location       *time.Location
 	cache          cache.Driver
 	logs           *logs.Logs
@@ -119,15 +107,16 @@ type options struct {
 	requestIDKey   string
 	negotiation    *web.Negotiation
 	plugins        []web.Plugin
-	registry       registry.Registry
-	peer           selector.Peer
-	mapper         map[string]web.RouterMatcher
 }
 
-func sanitizeOptions(t int, opt ...Option) (*options, error) {
-	o := &options{mapper: make(map[string]web.RouterMatcher, 5)}
+func sanitizeOptions(opt ...Option) (*options, error) {
+	o := &options{}
 	for _, oo := range opt {
 		oo(o)
+	}
+
+	if o.version == "" {
+		o.version = web.GetAppVersion("")
 	}
 
 	if o.location == nil {
@@ -172,31 +161,11 @@ func sanitizeOptions(t int, opt ...Option) (*options, error) {
 		o.logs = logs.New(handlers.NewNop(), logs.WithLocale(o.negotiation.LocalePrinter()))
 	}
 
-	switch t {
-	case typeHTTP: // 不需要处理任何数据
-	case typeGateway:
-		if o.registry == nil {
-			return o, locales.NewFieldError("Registry", locales.CanNotBeEmpty)
-		}
-		if len(o.mapper) == 0 {
-			return o, locales.NewFieldError("Mapper", locales.CanNotBeEmpty)
-		}
-	case typeService:
-		if o.registry == nil {
-			return o, locales.NewFieldError("Registry", locales.CanNotBeEmpty)
-		}
-		if o.peer == nil {
-			return o, locales.NewFieldError("Peer", locales.CanNotBeEmpty)
-		}
-	default:
-		panic("参数 t 取值错误")
-	}
-
 	return o, nil
 }
 
-func (o *options) newServer(id, version string) *web.Server {
-	srv := web.NewServer(id, version, o.startup, o.location, o.logs, o.idGenerator,
+func (o *options) newServer(id string) *web.Server {
+	srv := web.NewServer(id, o.version, o.startup, o.location, o.logs, o.idGenerator,
 		o.cache, o.negotiation, o.requestIDKey, o.routersOptions...)
 
 	for _, plugin := range o.plugins { // NOTE: 需要保证在最后

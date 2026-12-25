@@ -23,11 +23,6 @@ import (
 )
 
 type (
-	baseContext struct {
-		context.Context
-		cancel context.CancelFunc
-	}
-
 	// OnExitContextFunc 表示在即将退出 [Context] 时执行的函数类型
 	//
 	// 其中 ctx 即为当前实例，status 则表示实际输出的状态码。

@@ -15,7 +15,7 @@ import (
 func TestNewHTTP(t *testing.T) {
 	a := assert.New(t, false)
 
-	srv, err := NewHTTP("app", "0.1.0")
+	srv, err := NewHTTP("app", WithVersion("0.1.0"))
 	a.NotError(err).NotNil(srv).
 		False(srv.Uptime().IsZero()).
 		NotNil(srv.Cache()).

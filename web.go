@@ -9,6 +9,9 @@
 package web
 
 import (
+	"context"
+	"runtime/debug"
+
 	"github.com/issue9/cache"
 	"github.com/issue9/config"
 	"github.com/issue9/filter"
@@ -48,6 +51,18 @@ type (
 	Codec = negotiation.Codec[*Context]
 )
 
+// GetAppVersion 获得应用的版本号
+//
+// [Version] 是框架本身的版本号，当前函数是从构建信息中获取应用的版本号。
+//
+// 在没有构建信息(-buildinfo 编译参数为 false)，或是在非 VCS 环境下构建的项目会返回 v 作为版本号。
+func GetAppVersion(v string) string {
+	if info, ok := debug.ReadBuildInfo(); ok && info.Main.Version != "(devel)" {
+		return info.Main.Version
+	}
+	return v
+}
+
 func NewFilter(name string, exitAtError bool, collector filter.Collector) *Filter {
 	return filter.New(name, exitAtError, collector)
 }
@@ -77,4 +92,10 @@ func NewError(format string, v ...any) error { return localeutil.Error(format, v
 // detail 是否输出调用堆栈；
 func SprintError(p *localeutil.Printer, detail bool, err error) string {
 	return errs.Sprint(p, err, detail)
+}
+
+// Context 和 Server 的共有属性
+type baseContext struct {
+	context.Context
+	cancel context.CancelFunc
 }

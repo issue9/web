@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	"github.com/issue9/assert/v6"
-	"github.com/issue9/logs/v8"
 	"github.com/issue9/logs/v8/handlers"
 	"github.com/issue9/mux/v10/header"
 	"golang.org/x/text/language"
@@ -24,10 +23,11 @@ import (
 func newServer(a *assert.Assertion, lang string, h *html.HTML) (*web.Server, startuptest.Startup) {
 	ts := startuptest.NewTestServerStartup(a)
 	mt := negotiation.NewMediaType(h, "text/html", "", "", negotiation.PatchKindNone)
-	s, err := server.NewHTTP("test", "1.0.0",
+	s, err := server.NewHTTP("test",
+		server.WithVersion("1.0.0"),
 		server.WithStartup(ts),
 		server.WithNegotiation(web.NewNegotiation(language.MustParse(lang), nil).AddMediaType(mt)),
-		server.WithLogs(logs.New(handlers.NewTerm(os.Stderr))),
+		server.WithLogs(handlers.NewTerm(os.Stderr)),
 	)
 	a.NotError(err).NotNil(s)
 
