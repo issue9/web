@@ -25,12 +25,6 @@ import (
 
 const DefaultConfigDir = "@.config" // 默认的配置目录地址
 
-const (
-	typeHTTP int = iota
-	typeGateway
-	typeService
-)
-
 type Option func(*options)
 
 // WithVersion 指定版本号
@@ -93,9 +87,6 @@ func WithPlugin(p ...web.Plugin) Option {
 	return func(o *options) { o.plugins = append(o.plugins, p...) }
 }
 
-// options 初始化 [web.Server] 的参数
-//
-// NOTE: 这些参数都有默认值，且无法在 [web.Server] 初始化之后进行更改。
 type options struct {
 	version        string
 	location       *time.Location
@@ -139,21 +130,23 @@ func sanitizeOptions(opt ...Option) (*options, error) {
 		o.cache = memory.New()
 	}
 
-	c, err := config.BuildDir(config.AllSerializers(), DefaultConfigDir)
-	if err != nil {
-		return nil, locales.NewFieldError("Config", err)
-	}
-	tag, err := localeutil.DetectUserLanguageTag()
-	if err != nil {
-		return nil, locales.NewFieldError("Negotiation", err)
-	}
-
 	if o.requestIDKey == "" {
 		o.requestIDKey = header.XRequestID
 	}
 
 	if o.negotiation == nil {
+		c, err := config.BuildDir(config.AllSerializers(), DefaultConfigDir)
+		if err != nil {
+			return nil, locales.NewFieldError("Config", err)
+		}
+
+		tag, err := localeutil.DetectUserLanguageTag()
+		if err != nil {
+			return nil, locales.NewFieldError("Negotiation", err)
+		}
+
 		mt := negotiation.NewMediaType(codecs.NewJSON(), header.JSON, "application/problem+json", "", negotiation.PatchKindNone)
+
 		o.negotiation = web.NewNegotiation(tag, c).AddMediaType(mt)
 	}
 

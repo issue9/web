@@ -15,7 +15,6 @@ import (
 	"net/http/httptest"
 	"os"
 	"strconv"
-	"sync/atomic"
 	"testing"
 	"time"
 	"unique"
@@ -35,10 +34,6 @@ import (
 )
 
 var _ context.Context = &Server{}
-
-var portNum atomic.Int64
-
-func init() { portNum.Store(8080) }
 
 type testServer struct {
 	*Server
@@ -83,7 +78,7 @@ func newTestServer(a *assert.Assertion, sec bool) *testServer {
 	}
 	startup := NewHTTPServerStartup(hs)
 
-	nego := newNegotiation(a, conf)
+	nego := initNegotiation(a, conf)
 
 	srv.Server = NewServer("test", "1.0.0", startup, time.Local, log, u.String, cc, nego, header.XRequestID)
 	srv.Services().Add(Phrase("unique"), u.Serve)

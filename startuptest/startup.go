@@ -40,4 +40,7 @@ type Startup interface {
 	Patch(path string) *rest.Request
 
 	Delete(path string) *rest.Request
+
+	// TODO: go1.28
+	//Query(path string)*rest.Request
 }

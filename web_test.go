@@ -24,8 +24,7 @@ import (
 type (
 	gzipImpl    struct{}
 	deflateImpl struct{}
-
-	codecImpl struct {
+	codecImpl   struct {
 		m negotiation.MarshalFunc[*Context]
 		u negotiation.UnmarshalFunc
 	}
@@ -64,7 +63,7 @@ func unmarshalJSON(r io.Reader, v any) error        { return json.UnmarshalRead(
 func marshalXML(_ *Context, v any) ([]byte, error)  { return xml.Marshal(v) }
 func unmarshalXML(r io.Reader, v any) error         { return xml.NewDecoder(r).Decode(v) }
 
-func newNegotiation(a *assert.Assertion, conf *config.Config) *Negotiation {
+func initNegotiation(a *assert.Assertion, conf *config.Config) *Negotiation {
 	nego := NewNegotiation(language.SimplifiedChinese, conf)
 	a.NotNil(nego)
 

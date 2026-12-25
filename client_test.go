@@ -24,7 +24,7 @@ import (
 
 func TestClient_NewRequest(t *testing.T) {
 	a := assert.New(t, false)
-	nego := newNegotiation(a, nil)
+	nego := initNegotiation(a, nil)
 
 	sel := selector.NewRoundRobin(false, 1)
 	sel.Update(selector.NewPeer("https://example.com"))
@@ -44,7 +44,7 @@ func TestClient_NewRequest(t *testing.T) {
 
 func TestClient_ParseResponse(t *testing.T) {
 	a := assert.New(t, false)
-	nego := newNegotiation(a, nil)
+	nego := initNegotiation(a, nil)
 
 	sel := selector.NewRoundRobin(false, 1)
 	sel.Update(selector.NewPeer("https://example.com"))
