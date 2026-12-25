@@ -20,7 +20,7 @@ type httpStartup struct {
 	st *servertest.Server
 }
 
-// NewHTTPServerStartup 创建一个基于 [http.Server] 的 [web.Startup] 对象
+// NewHTTPServerStartup 创建一个基于 [http.Server] 的 [Startup] 对象
 func NewHTTPServerStartup(a *assert.Assertion, sec bool) Startup {
 	st := servertest.NewServer(a, sec)
 

@@ -55,9 +55,9 @@ func getGroups(ctx *web.Context) web.Responser {
 }
 ```
 
-## 编码
+## 内容协商
 
-编码相关的功能由 `Negotiation` 结构体管理，总体上分为以下几个类型：
+内容协商相关的功能由 `Negotiation` 管理，总体上分为以下几个类型：
 
 ### 文档类型
 
@@ -194,13 +194,13 @@ func registerRoutes(srv *web.Server) {
 
 在 `server` 下提供了几种常用的初始化方式：
 
-- `server` 通过一个可选的 `Options` 对象初始化 `Server`；
-- `server/config` 提供了从配置文件加载 `server.Options` 的功能，配置项详见 [配置文档](server/config/README.md)；
+- `server` 通过一系列选项函数初始化 `Server`；
+- `server/config` 提供了从配置文件初始化 `Server` 的功能，配置项详见 [配置文档](server/config/README.md)；
 - `server/app` 则提供了直接创建命令行的工具，可以实现对 `Server` 的重启以及注册成系统服务等功能；
 
 ## 插件
 
-- <https://github.com/issue9/webuse> 提供了中间件、插件、过滤器等常用的功能。
+- <https://github.com/issue9/webuse> 提供了中间件、插件等常用的功能。
 
 ## 参与项目
 

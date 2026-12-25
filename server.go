@@ -66,7 +66,7 @@ type (
 // NewServer 创建 [Server]
 //
 // NOTE: 所有参数都不能省略或空值，调用方需要保证参数的正确性。
-// 如果非必要，应该使用 server 下的初始化方法，该名提供了更好的初始化方法。
+// 如果非必要，应该使用 [github.com/issue9/web/server] 下的初始化方法，该包提供了更健壮的初始化方法。
 func NewServer(
 	id, ver string,
 	startup Startup,

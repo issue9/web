@@ -51,7 +51,7 @@ func WithLogs(h logs.Handler, opt ...logs.Option) Option {
 
 // WithStartup 指定服务的启动器
 //
-// 如果为空会使用 web.NewHTTPServerStartup(&http.Server{}) 作为默认值。
+// 如果为空会使用 `web.NewHTTPServerStartup(&http.Server{})` 作为默认值。
 func WithStartup(s web.Startup) Option { return func(o *options) { o.startup = s } }
 
 // WithIDGenerator 指定生成唯一字符串的方法
@@ -145,7 +145,7 @@ func sanitizeOptions(opt ...Option) (*options, error) {
 			return nil, locales.NewFieldError("Negotiation", err)
 		}
 
-		mt := negotiation.NewMediaType(codecs.NewJSON(), header.JSON, "application/problem+json", "", negotiation.PatchKindNone)
+		mt := codecs.NewMediaType(codecs.NewJSON(), header.JSON, "application/problem+json", "", negotiation.PatchKindNone)
 
 		o.negotiation = web.NewNegotiation(tag, c).AddMediaType(mt)
 	}
