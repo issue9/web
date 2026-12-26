@@ -29,7 +29,7 @@ import (
 func TestServer(t *testing.T) {
 	a := assert.New(t, false)
 	ts := startuptest.NewHTTPServerStartup(a, false)
-	mt := codecs.NewMediaType(codecs.NewJSON(), header.JSON, "", "", negotiation.PatchKindNone)
+	mt := codecs.NewMediaType(codecs.NewJSON[*web.Context](), header.JSON, "", "", negotiation.PatchKindNone)
 	s, err := server.NewHTTP("test",
 		server.WithVersion("1.0.0"),
 		server.WithStartup(ts),

@@ -33,7 +33,7 @@ func newServer(a *assert.Assertion, ts Startup) *web.Server {
 	u := unique.NewNumber(100)
 
 	negoInst := web.NewNegotiation(language.SimplifiedChinese, conf)
-	negoInst.AddCodec(codecs.NewJSON(), header.JSON, "application/problem+json", "", negotiation.PatchKindNone)
+	negoInst.AddCodec(codecs.NewJSON[*web.Context](), header.JSON, "application/problem+json", "", negotiation.PatchKindNone)
 
 	s := web.NewServer("id", "1.0.0", ts, time.Local, logs.New(handlers.NewNop()), u.String, cc, negoInst, header.XRequestID)
 	a.NotNil(s)

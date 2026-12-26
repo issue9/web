@@ -145,7 +145,7 @@ func sanitizeOptions(opt ...Option) (*options, error) {
 			return nil, locales.NewFieldError("Negotiation", err)
 		}
 
-		mt := codecs.NewMediaType(codecs.NewJSON(), header.JSON, "application/problem+json", "", negotiation.PatchKindNone)
+		mt := codecs.NewMediaType(codecs.NewJSON[*web.Context](), header.JSON, "application/problem+json", "", negotiation.PatchKindNone)
 
 		o.negotiation = web.NewNegotiation(tag, c).AddMediaType(mt)
 	}

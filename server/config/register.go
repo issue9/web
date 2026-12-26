@@ -193,13 +193,13 @@ func init() {
 
 	// RegisterCodec
 
-	RegisterCodec(codecs.NewJSON(), "json")
-	RegisterCodec(codecs.NewYAML(), "yaml")
-	RegisterCodec(codecs.NewCBOR(), "cbor")
-	RegisterCodec(codecs.NewXML(), "xml")
-	RegisterCodec(form.New(), "form")
-	RegisterCodec(codecs.NewGOB(), "gob")
-	RegisterCodec(codecs.NewNOP(), "nop")
+	RegisterCodec(codecs.NewJSON[*web.Context](), "json")
+	RegisterCodec(codecs.NewYAML[*web.Context](), "yaml")
+	RegisterCodec(codecs.NewCBOR[*web.Context](), "cbor")
+	RegisterCodec(codecs.NewXML[*web.Context](), "xml")
+	RegisterCodec(form.New[*web.Context](), "form")
+	RegisterCodec(codecs.NewGOB[*web.Context](), "gob")
+	RegisterCodec(codecs.NewNOP[*web.Context](), "nop")
 
 	// RegisterFileSerializer
 

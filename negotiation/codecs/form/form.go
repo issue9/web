@@ -49,7 +49,6 @@ import (
 	"maps"
 	"net/url"
 
-	"github.com/issue9/web"
 	"github.com/issue9/web/negotiation/codecs"
 )
 
@@ -63,10 +62,10 @@ type Unmarshaler interface {
 	UnmarshalForm([]byte) error
 }
 
-type form struct{}
+type form[T any] struct{}
 
 // New 提供对 www-form-urlencoded 编码的支持
-func New() codecs.Codec { return form{} }
+func New[T any]() codecs.Codec[T] { return form[T]{} }
 
 // Marshal 针对 www-form-urlencoded 内容的解码实现
 //
@@ -75,7 +74,7 @@ func New() codecs.Codec { return form{} }
 //   - 如果实现 [encoding.TextMarshaler] 接口，则调用该接口；
 //   - 如果是 [url.Values] 对象，则调用其方法 Encode 解析；
 //   - 否则将对象的字段与 form-data 中的数据进行对比，可以使用 form 指定字段名。
-func (form) Marshal(_ *web.Context, v any) ([]byte, error) {
+func (form[T]) Marshal(_ T, v any) ([]byte, error) {
 	if m, ok := v.(Marshaler); ok {
 		return m.MarshalForm()
 	}
@@ -98,7 +97,7 @@ func (form) Marshal(_ *web.Context, v any) ([]byte, error) {
 //   - 如果实现 [Unmarshaler] 接口，则调用该接口；
 //   - 如果是 [url.Values] 对象，则依次赋值每个对象；
 //   - 否则将对象的字段与 form-data 中的数据进行对比，可以使用 form 指定字段名。
-func (form) Unmarshal(r io.Reader, v any) error {
+func (form[T]) Unmarshal(r io.Reader, v any) error {
 	data, err := io.ReadAll(r)
 	if err != nil {
 		return err

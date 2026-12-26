@@ -10,17 +10,18 @@ import (
 
 	"github.com/issue9/assert/v6"
 
+	"github.com/issue9/web"
 	"github.com/issue9/web/negotiation/codecs/codectest"
 )
 
 func TestNewCBOR(t *testing.T) {
 	a := assert.New(t, false)
-	codectest.Test(a, NewCBOR())
+	codectest.Test(a, NewCBOR[*web.Context]())
 }
 
 func TestNewGOB(t *testing.T) {
 	a := assert.New(t, false)
-	mt := NewGOB()
+	mt := NewGOB[*web.Context]()
 	a.NotNil(mt)
 
 	str1 := "123"
@@ -51,15 +52,15 @@ func TestNewGOB(t *testing.T) {
 
 func TestNewJSON(t *testing.T) {
 	a := assert.New(t, false)
-	codectest.Test(a, NewJSON())
+	codectest.Test(a, NewJSON[*web.Context]())
 }
 
 func TestNewXML(t *testing.T) {
 	a := assert.New(t, false)
-	codectest.Test(a, NewXML())
+	codectest.Test(a, NewXML[*web.Context]())
 }
 
 func TestNewYAML(t *testing.T) {
 	a := assert.New(t, false)
-	codectest.Test(a, NewYAML())
+	codectest.Test(a, NewYAML[*web.Context]())
 }
