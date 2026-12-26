@@ -13,6 +13,7 @@ package config
 import (
 	"io/fs"
 	"log"
+	"reflect"
 	"runtime/debug"
 	"time"
 
@@ -42,6 +43,8 @@ type ConfigFilter interface {
 // 的生成规则，可能会导致新生成的唯一 ID 与之前的 ID 重复。
 type configOf[T comparable] struct {
 	XMLName struct{} `yaml:"-" json:"-" toml:"-" xml:"web" huml:"-" kdl:"-"`
+
+	syntaxOnly bool // 仅做语法校验，不执行有副作用的对象构建
 
 	dir string
 
@@ -149,7 +152,7 @@ type configOf[T comparable] struct {
 	init []func([]server.Option) []server.Option
 }
 
-func loadConfig[T comparable](configDir, filename string) (
+func load[T comparable](configDir, filename string) (
 	opts []server.Option, mapper map[string]mux.Matcher, peer selector.Peer, registry registry.Registry, user T, err error,
 ) {
 	if filename == "" {
@@ -165,7 +168,7 @@ func loadConfig[T comparable](configDir, filename string) (
 
 		opts = []server.Option{server.WithNegotiation(web.NewNegotiation(tag, conf))}
 	} else {
-		conf, err := loadConfigOf[T](configDir, filename)
+		conf, err := loadConfig[T](configDir, filename, false)
 		if err != nil {
 			return nil, nil, nil, nil, user, web.NewStackError(err)
 		}
@@ -226,7 +229,7 @@ func loadConfig[T comparable](configDir, filename string) (
 // 所有的注册函数处理逻辑上都相似，碰上同名的会覆盖，否则是添加。
 // 且默认情况下都提供了一些可选项，只有在用户需要额外添加自己的内容时才需要调用注册函数。
 func LoadHTTP[T comparable](configDir, filename, id, version string) (*web.Server, T, error) {
-	opts, _, _, _, user, err := loadConfig[T](configDir, filename)
+	opts, _, _, _, user, err := load[T](configDir, filename)
 	if err != nil {
 		return nil, user, err
 	}
@@ -243,7 +246,7 @@ func LoadHTTP[T comparable](configDir, filename, id, version string) (*web.Serve
 //
 // 参数说明可参考 [LoadHTTP]。
 func LoadService[T comparable](configDir, filename, id, version string) (*web.Server, T, error) {
-	opts, _, peer, registry, user, err := loadConfig[T](configDir, filename)
+	opts, _, peer, registry, user, err := load[T](configDir, filename)
 	if err != nil {
 		return nil, user, err
 	}
@@ -260,7 +263,7 @@ func LoadService[T comparable](configDir, filename, id, version string) (*web.Se
 //
 // 参数说明可参考 [LoadHTTP]。
 func LoadGateway[T comparable](configDir, filename, id, version string) (*web.Server, T, error) {
-	opts, mapper, _, registry, user, err := loadConfig[T](configDir, filename)
+	opts, mapper, _, registry, user, err := load[T](configDir, filename)
 	if err != nil {
 		return nil, user, err
 	}
@@ -302,15 +305,13 @@ func (conf *configOf[T]) filter() filter.Map {
 		ApplyFilter("", conf.buildHTTP).
 		ApplyFilter("", conf.buildNegotiation).
 		ApplyFilter("", conf.buildConfig).
-		ApplyFilter("", conf.buildMicro)
-	conf.buildIDGen()
+		ApplyFilter("", conf.buildMicro).
+		ApplyFilter("", conf.buildIDGen)
 
-	var zero T
-	if conf.User != zero {
-		if s, ok := (any)(conf.User).(ConfigFilter); ok {
-			if f.ApplyFilter("user", s.FilterConfig); f.HasError() {
-				return e
-			}
+	// 即使用户配置恰好为零值也应执行 ConfigFilter，仅当为 nil 指针时跳过，避免对 nil 接收者调用 FilterConfig。
+	if s, ok := (any)(conf.User).(ConfigFilter); ok && !isNilPointer(s) {
+		if f.ApplyFilter("user", s.FilterConfig); f.HasError() {
+			return e
 		}
 	}
 
@@ -320,20 +321,29 @@ func (conf *configOf[T]) filter() filter.Map {
 	return nil
 }
 
-func (conf *configOf[T]) buildIDGen() {
+func isNilPointer(v any) bool {
+	rv := reflect.ValueOf(v)
+	return rv.Kind() == reflect.Pointer && rv.IsNil()
+}
+
+func (conf *configOf[T]) buildIDGen(f *filter.Filter) {
 	if conf.IDGenerator == "" {
 		conf.IDGenerator = "date"
 	}
-	if g, found := idGeneratorFactory.get(conf.IDGenerator); found {
-		f, srv := g()
-		conf.idGenerator = f
-		if srv != nil {
-			conf.init = append(conf.init, func(o []server.Option) []server.Option {
-				return append(o, server.WithPlugin(web.PluginFunc(func(s *web.Server) {
-					s.Services().Add(locales.UniqueIdentityGenerator, srv)
-				})))
-			})
-		}
+	g, found := idGeneratorFactory.get(conf.IDGenerator)
+	if !found {
+		f.AddReason("idGenerator", locales.NotFound)
+		return
+	}
+
+	gen, srv := g()
+	conf.idGenerator = gen
+	if srv != nil {
+		conf.init = append(conf.init, func(o []server.Option) []server.Option {
+			return append(o, server.WithPlugin(web.PluginFunc(func(s *web.Server) {
+				s.Services().Add(locales.UniqueIdentityGenerator, srv)
+			})))
+		})
 	}
 }
 
@@ -348,8 +358,10 @@ func (conf *configOf[T]) buildTimezone(f *filter.Filter) {
 }
 
 // CheckConfigSyntax 检测配置项语法是否正确
+//
+// 此函数以只校验模式运行，不会创建日志文件、目录或打开系统日志等有副作用的操作。
 func CheckConfigSyntax(configDir, filename string) error {
-	_, err := loadConfigOf[any](configDir, filename)
+	_, err := loadConfig[any](configDir, filename, true)
 	return err
 }
 

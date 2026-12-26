@@ -31,21 +31,21 @@ func TestLoadConfigOf(t *testing.T) {
 		t.Run(file, func(t *testing.T) {
 			a := a.New(t)
 
-			conf, err := loadConfigOf[empty](configDir, file)
+			conf, err := loadConfig[empty](configDir, file, false)
 			a.NotError(err).NotNil(conf)
 			valid(a, conf)
 		})
 	}
 
-	conf, err := loadConfigOf[empty](configDir, "invalid-web.xml")
+	conf, err := loadConfig[empty](configDir, "invalid-web.xml", false)
 	a.Error(err).Nil(conf)
 	merr := filter.Map{"o.http.acme.domains": []web.LocaleStringer{locales.CanNotBeEmpty}}
 	a.Equal(err, web.NewError("file %[1]s has following errors:\n%[2]s", "invalid-web.xml", merr))
 
-	conf, err = loadConfigOf[empty]("./testdata/not-exists", "web.yaml")
+	conf, err = loadConfig[empty]("./testdata/not-exists", "web.yaml", false)
 	a.ErrorIs(err, fs.ErrNotExist).Nil(conf)
 
-	customConf, err := loadConfigOf[userData](configDir, "user.xml")
+	customConf, err := loadConfig[userData](configDir, "user.xml", false)
 	a.NotError(err).NotNil(customConf)
 	a.Equal(customConf.User.ID, 1)
 }

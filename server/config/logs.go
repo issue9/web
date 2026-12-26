@@ -128,6 +128,11 @@ func (conf *configOf[T]) buildLogs(f *filter.Filter) {
 		conf.Logs = &logsConfig{}
 	}
 
+	if conf.syntaxOnly {
+		f.ApplyFilter("", conf.Logs.checkSyntax)
+		return
+	}
+
 	if f.ApplyFilter("", conf.Logs.build); f.HasError() {
 		return
 	}
@@ -135,6 +140,30 @@ func (conf *configOf[T]) buildLogs(f *filter.Filter) {
 	conf.init = append(conf.init, func(o []server.Option) []server.Option {
 		return append(o, server.WithPlugin(web.PluginFunc(func(s *web.Server) { s.OnClose(conf.Logs.cleanup...) })))
 	})
+}
+
+// checkSyntax 仅校验日志配置，不创建日志文件、目录或系统日志连接等有副作用的对象。
+func (conf *logsConfig) checkSyntax(f *filter.Filter) {
+	if conf.ErrHandler != "" {
+		if _, found := logErrHandlerFactory.get(conf.ErrHandler); !found {
+			f.AddReason("ErrHandler", locales.NotFound)
+			return
+		}
+	}
+
+	for i, w := range conf.Handlers {
+		if _, found := logHandlersFactory.get(w.Type); !found {
+			f.AddReason("logs.handlers["+strconv.Itoa(i)+"].type", locales.NotFound)
+			return
+		}
+		// 自定义 handler 的校验逻辑耦合在构造函数中，语法校验模式不调用构造函数。
+		if validate, found := logsHandlerValidators[w.Type]; found {
+			validate(w.Args, f)
+			if f.HasError() {
+				return
+			}
+		}
+	}
 }
 
 func (conf *logsConfig) build(f *filter.Filter) {
@@ -232,22 +261,41 @@ func (conf *logsConfig) buildHandler(f *filter.Filter) (logs.Handler, []func() e
 	return handlers.Dispatch(d), cleanup
 }
 
-func newFileLogsHandler(args []string, f *filter.Filter) (logs.Handler, func() error) {
+// logsHandlerValidators 为内置 handler 提供无副作用的纯校验，供语法检测模式使用。
+var logsHandlerValidators = map[string]func([]string, *filter.Filter){
+	"file": validateFileLogsArgs,
+	"smtp": validateSMTPLogsArgs,
+	"term": validateTermLogsArgs,
+}
+
+func validateFileLogsArgs(args []string, f *filter.Filter) {
 	if len(args) < 4 {
 		f.AddReason("args", locales.InvalidValue)
-		return nil, nil
+		return
 	}
 
 	size, err := strconv.ParseInt(args[3], 10, 64)
 	if err != nil {
 		f.AddError("args", err)
-		return nil, nil
+		return
 	}
 	if size <= 0 {
 		f.AddReason("args", locales.ShouldGreatThan(0))
+		return
+	}
+
+	if len(args) >= 5 && args[4] != "text" && args[4] != "json" {
+		f.AddReason("args[4]", locales.InvalidValue)
+	}
+}
+
+func newFileLogsHandler(args []string, f *filter.Filter) (logs.Handler, func() error) {
+	validateFileLogsArgs(args, f)
+	if f.HasError() {
 		return nil, nil
 	}
 
+	size, _ := strconv.ParseInt(args[3], 10, 64)
 	w, err := writers.NewRotate(args[1], args[2], args[0], size)
 	if err != nil {
 		f.AddError("args", err)
@@ -257,20 +305,27 @@ func newFileLogsHandler(args []string, f *filter.Filter) (logs.Handler, func() e
 	if len(args) < 5 || args[4] == "text" {
 		return handlers.NewText(w), w.Close
 	}
-	if args[4] == "json" {
-		return handlers.NewJSON(w), w.Close
-	}
-	f.AddReason("args[4]", locales.InvalidValue)
-	return nil, nil
+	return handlers.NewJSON(w), w.Close
 }
 
-func newSMTPLogsHandler(args []string, f *filter.Filter) (logs.Handler, func() error) {
+func validateSMTPLogsArgs(args []string, f *filter.Filter) {
 	if len(args) < 5 {
 		f.AddReason("args", locales.InvalidValue)
-		return nil, nil
+		return
 	}
 	if _, _, err := net.SplitHostPort(args[3]); err != nil {
 		f.AddReason("args[3]", locales.InvalidValue)
+		return
+	}
+
+	if len(args) >= 6 && args[5] != "text" && args[5] != "json" {
+		f.AddReason("args[5]", locales.InvalidValue)
+	}
+}
+
+func newSMTPLogsHandler(args []string, f *filter.Filter) (logs.Handler, func() error) {
+	validateSMTPLogsArgs(args, f)
+	if f.HasError() {
 		return nil, nil
 	}
 
@@ -280,11 +335,7 @@ func newSMTPLogsHandler(args []string, f *filter.Filter) (logs.Handler, func() e
 	if len(args) < 6 || args[5] == "text" {
 		return handlers.NewText(w), nil
 	}
-	if args[5] == "json" {
-		return handlers.NewJSON(w), nil
-	}
-	f.AddReason("args[5]", locales.InvalidValue)
-	return nil, nil
+	return handlers.NewJSON(w), nil
 }
 
 var colorMap = map[string]colors.Color{
@@ -299,54 +350,63 @@ var colorMap = map[string]colors.Color{
 	"white":   colors.White,
 }
 
-// args 参数格式如下：
-// - 0 为输出通道，可以为 stdout 和 stderr；
-// - 1-7 为 level 与颜色的配置，格式为 Info:green,Warn:yellow；
-func newTermLogsHandler(args []string, f *filter.Filter) (logs.Handler, func() error) {
+func validateTermLogsArgs(args []string, f *filter.Filter) {
 	if len(args) < 1 {
 		f.AddReason("args", locales.InvalidValue)
-		return nil, nil
+		return
 	}
 
-	var w io.Writer
 	switch strings.ToLower(args[0]) {
-	case "stderr":
-		w = os.Stderr
-	case "stdout":
-		w = os.Stdout
+	case "stderr", "stdout":
 	default:
 		f.AddReason("args[0]", locales.InvalidValue)
-		return nil, nil
+		return
 	}
 
 	args = args[1:]
 	if len(args) > 5 {
 		f.AddReason("args", locales.InvalidValue)
+		return
+	}
+
+	for index, arg := range args {
+		a := strings.SplitN(arg, ":", 2)
+		if len(a) != 2 || a[1] == "" {
+			f.AddReason("args["+strconv.Itoa(1+index)+"]", locales.InvalidValue)
+			return
+		}
+		if _, err := logs.ParseLevel(a[0]); err != nil {
+			f.AddError("args["+strconv.Itoa(1+index)+"]", err)
+			return
+		}
+		if _, found := colorMap[a[1]]; !found {
+			f.AddReason("args["+strconv.Itoa(1+index)+"]", locales.InvalidValue)
+			return
+		}
+	}
+}
+
+// args 参数格式如下：
+// - 0 为输出通道，可以为 stdout 和 stderr；
+// - 1-7 为 level 与颜色的配置，格式为 Info:green,Warn:yellow；
+func newTermLogsHandler(args []string, f *filter.Filter) (logs.Handler, func() error) {
+	validateTermLogsArgs(args, f)
+	if f.HasError() {
 		return nil, nil
 	}
 
-	cs := make([]handlers.TermOption, 0, len(args))
-	for index, arg := range args {
+	var w io.Writer
+	if strings.ToLower(args[0]) == "stderr" {
+		w = os.Stderr
+	} else {
+		w = os.Stdout
+	}
+
+	cs := make([]handlers.TermOption, 0, len(args)-1)
+	for _, arg := range args[1:] {
 		a := strings.SplitN(arg, ":", 2)
-
-		if len(a) != 2 || a[1] == "" {
-			f.AddReason("args["+strconv.Itoa(1+index)+"]", locales.InvalidValue)
-			return nil, nil
-		}
-
-		lv, err := logs.ParseLevel(a[0])
-		if err != nil {
-			f.AddError("args["+strconv.Itoa(1+index)+"]", err)
-			return nil, nil
-		}
-
-		c, found := colorMap[a[1]]
-		if !found {
-			f.AddReason("args["+strconv.Itoa(1+index)+"]", locales.InvalidValue)
-			return nil, nil
-		}
-
-		cs = append(cs, handlers.WithTermColor(lv, c))
+		lv, _ := logs.ParseLevel(a[0])
+		cs = append(cs, handlers.WithTermColor(lv, colorMap[a[1]]))
 	}
 
 	return handlers.NewTerm(w, cs...), nil

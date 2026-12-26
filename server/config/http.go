@@ -6,8 +6,6 @@ package config
 
 import (
 	"crypto/tls"
-	"errors"
-	"io/fs"
 	"net/http"
 	"os"
 	"time"
@@ -152,14 +150,17 @@ func (conf *configOf[T]) buildHTTP(f *filter.Filter) {
 	}
 }
 
+// fileExistsRule 检测路径是否为已存在的普通文件
 func fileExistsRule(p string) bool {
-	_, err := os.Stat(p)
-	return err == nil || errors.Is(err, fs.ErrExist)
+	f, err := os.Stat(p)
+	return err == nil && f.Mode().IsRegular()
 }
 
-type number interface{ ~int | ~int64 }
-
-func durShouldGreatThan0[T number](d T) bool { return d >= 0 }
+// dirExistsRule 检测路径是否为已存在的目录
+func dirExistsRule(p string) bool {
+	info, err := os.Stat(p)
+	return err == nil && info.IsDir()
+}
 
 func (cert *certificateConfig) sanitize(f *filter.Filter) {
 	f.Valid("cert", cert.Cert, fileExistsRule, locales.NotFound).
@@ -277,6 +278,6 @@ func (l *acmeConfig) tlsConfig() *tls.Config {
 }
 
 func (l *acmeConfig) sanitize(f *filter.Filter) {
-	f.Valid("cache", l.Cache, fileExistsRule, locales.NotFound).
+	f.Valid("cache", l.Cache, dirExistsRule, locales.NotFound).
 		Valid("domains", l.Domains, func(domains []string) bool { return len(domains) > 0 }, locales.CanNotBeEmpty)
 }

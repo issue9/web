@@ -19,14 +19,18 @@ type fileSerializer struct {
 }
 
 func (conf *configOf[T]) buildConfig(f *filter.Filter) {
-	ss := make(config.Serializers, len(fileSerializerFactory.items))
-	for i, name := range conf.FileSerializers {
-		s, found := fileSerializerFactory.get(name)
-		if !found {
-			f.AddReason("fileSerializers["+strconv.Itoa(i)+"]", web.Phrase("not found serialization function for %s", name))
-			return
+	// 为空表示支持所有已注册的序列化方式，与字段注释保持一致。
+	ss := buildSerializerFromFactory()
+	if len(conf.FileSerializers) > 0 {
+		ss = make(config.Serializers, len(conf.FileSerializers))
+		for i, name := range conf.FileSerializers {
+			s, found := fileSerializerFactory.get(name)
+			if !found {
+				f.AddReason("fileSerializers["+strconv.Itoa(i)+"]", web.Phrase("not found serialization function for %s", name))
+				return
+			}
+			ss.Add(s.s, s.exts...)
 		}
-		ss.Add(s.s, s.exts...)
 	}
 
 	c, err := config.BuildDir(ss, conf.dir)
@@ -37,13 +41,13 @@ func (conf *configOf[T]) buildConfig(f *filter.Filter) {
 	conf.config = c
 }
 
-func loadConfigOf[T comparable](configDir, filename string) (*configOf[T], error) {
+func loadConfig[T comparable](configDir, filename string, syntaxOnly bool) (*configOf[T], error) {
 	c, err := config.BuildDir(buildSerializerFromFactory(), configDir)
 	if err != nil {
 		return nil, err
 	}
 
-	conf := &configOf[T]{dir: configDir}
+	conf := &configOf[T]{dir: configDir, syntaxOnly: syntaxOnly}
 	if err := c.Load(filename, conf); err != nil {
 		return nil, err
 	}

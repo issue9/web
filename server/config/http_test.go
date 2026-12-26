@@ -10,6 +10,19 @@ import (
 	"github.com/issue9/assert/v6"
 )
 
+func TestFileExistsRule(t *testing.T) {
+	a := assert.New(t, false)
+
+	a.True(fileExistsRule("./testdata/cert.pem")).
+		False(fileExistsRule("./testdata")). // 目录不是普通文件
+		False(fileExistsRule("./testdata/not-exists")).
+		False(fileExistsRule("./testdata/no-such-file")).
+		True(dirExistsRule("./testdata")).
+		True(dirExistsRule("./testdata/not-exists")).
+		False(dirExistsRule("./testdata/cert.pem")).
+		False(dirExistsRule("./testdata/no-such-dir"))
+}
+
 func TestCertificate_sanitize(t *testing.T) {
 	a := assert.New(t, false)
 
