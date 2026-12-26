@@ -7,6 +7,7 @@ package config
 import (
 	"fmt"
 	"io"
+	"net"
 	"os"
 	"strconv"
 	"strings"
@@ -168,6 +169,7 @@ func (conf *logsConfig) build(f *filter.Filter) {
 		eh, found := logErrHandlerFactory.get(conf.ErrHandler)
 		if !found {
 			f.AddReason("ErrHandler", locales.NotFound)
+			return
 		}
 		o = append(o, logs.WithErrorHandler(eh()))
 	}
@@ -231,9 +233,18 @@ func (conf *logsConfig) buildHandler(f *filter.Filter) (logs.Handler, []func() e
 }
 
 func newFileLogsHandler(args []string, f *filter.Filter) (logs.Handler, func() error) {
-	size, err := strconv.ParseInt(args[2], 10, 64)
+	if len(args) < 4 {
+		f.AddReason("args", locales.InvalidValue)
+		return nil, nil
+	}
+
+	size, err := strconv.ParseInt(args[3], 10, 64)
 	if err != nil {
 		f.AddError("args", err)
+		return nil, nil
+	}
+	if size <= 0 {
+		f.AddReason("args", locales.ShouldGreatThan(0))
 		return nil, nil
 	}
 
@@ -243,20 +254,37 @@ func newFileLogsHandler(args []string, f *filter.Filter) (logs.Handler, func() e
 		return nil, nil
 	}
 
-	if len(args) < 4 || args[3] == "text" {
+	if len(args) < 5 || args[4] == "text" {
 		return handlers.NewText(w), w.Close
 	}
-	return handlers.NewJSON(w), w.Close
+	if args[4] == "json" {
+		return handlers.NewJSON(w), w.Close
+	}
+	f.AddReason("args[4]", locales.InvalidValue)
+	return nil, nil
 }
 
 func newSMTPLogsHandler(args []string, f *filter.Filter) (logs.Handler, func() error) {
+	if len(args) < 5 {
+		f.AddReason("args", locales.InvalidValue)
+		return nil, nil
+	}
+	if _, _, err := net.SplitHostPort(args[3]); err != nil {
+		f.AddReason("args[3]", locales.InvalidValue)
+		return nil, nil
+	}
+
 	sendTo := strings.Split(args[4], ",")
 	w := writers.NewSMTP(args[0], args[1], args[2], args[3], sendTo)
 
-	if len(args) < 6 || args[6] == "text" {
+	if len(args) < 6 || args[5] == "text" {
 		return handlers.NewText(w), nil
 	}
-	return handlers.NewJSON(w), nil
+	if args[5] == "json" {
+		return handlers.NewJSON(w), nil
+	}
+	f.AddReason("args[5]", locales.InvalidValue)
+	return nil, nil
 }
 
 var colorMap = map[string]colors.Color{

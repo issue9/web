@@ -77,6 +77,55 @@ func TestConfigOf_buildMicro(t *testing.T) {
 	e, f = buildFilter()
 	conf.buildMicro(f)
 	a.True(f.HasError()).NotEmpty(e["registry.type"])
+
+	// 指定了 peer 但未配置 registry，应报错而非对 nil 调用
+	conf = &configOf[empty]{cache: c, Peer: "https://localhost:8080,5"}
+	e, f = buildFilter()
+	conf.buildMicro(f)
+	a.True(f.HasError()).NotEmpty(e["peer"])
+
+	// registry 构建失败时，peer 依赖的 Strategy 为 nil，不应 panic
+	conf = &configOf[empty]{
+		cache:    c,
+		Registry: &registryConfig{Type: "not-exists", Strategy: "random"},
+		Peer:     "https://localhost:8080,5",
+	}
+	e, f = buildFilter()
+	conf.buildMicro(f)
+	a.True(f.HasError()).NotEmpty(e["registry.type"])
+
+	// version matcher 参数不足
+	conf = &configOf[empty]{
+		cache: c,
+		Mappers: []*mapperConfig{
+			{Name: "s1", Matcher: "version", Args: ""},
+		},
+	}
+	e, f = buildFilter()
+	conf.buildMicro(f)
+	a.True(f.HasError()).NotEmpty(e["mappers[0].args"])
+
+	// prefix matcher 含空元素
+	conf = &configOf[empty]{
+		cache: c,
+		Mappers: []*mapperConfig{
+			{Name: "s1", Matcher: "prefix", Args: "/v1,,/v2"},
+		},
+	}
+	e, f = buildFilter()
+	conf.buildMicro(f)
+	a.True(f.HasError()).NotEmpty(e["mappers[0].args"])
+
+	// version matcher 正常参数
+	conf = &configOf[empty]{
+		cache: c,
+		Mappers: []*mapperConfig{
+			{Name: "s1", Matcher: "version", Args: "version,v1,v2"},
+		},
+	}
+	e, f = buildFilter()
+	conf.buildMicro(f)
+	a.False(f.HasError()).NotNil(conf.mapper["s1"])
 }
 
 func TestRegistryConfig_build(t *testing.T) {
@@ -109,4 +158,23 @@ func TestRegistryConfig_build(t *testing.T) {
 	e, f = buildFilter()
 	conf.build(c, f)
 	a.True(f.HasError()).NotEmpty(e["strategy"])
+
+	// cache 类型的 args 必须是单个可解析的 duration
+	conf = &registryConfig{
+		Type:     "cache",
+		Strategy: "random",
+		Args:     "invalid",
+	}
+	e, f = buildFilter()
+	conf.build(c, f)
+	a.True(f.HasError()).NotEmpty(e["args"])
+
+	conf = &registryConfig{
+		Type:     "cache",
+		Strategy: "random",
+		Args:     "1s,2s",
+	}
+	e, f = buildFilter()
+	conf.build(c, f)
+	a.True(f.HasError()).NotEmpty(e["args"])
 }

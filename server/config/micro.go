@@ -5,6 +5,7 @@
 package config
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 
@@ -86,13 +87,14 @@ func (conf *configOf[T]) buildMicro(f *filter.Filter) {
 	if conf.Registry != nil {
 		f.ApplyFilter("registry", func(f *filter.Filter) {
 			conf.Registry.build(conf.cache, f)
-			if f.HasError() {
-				return
-			}
 		})
 	}
 
 	if conf.Peer != "" {
+		if conf.Registry == nil || conf.Registry.s == nil {
+			f.AddReason("peer", locales.InvalidValue)
+			return
+		}
 		conf.peer = conf.Registry.s().NewPeer()
 		if err := conf.peer.UnmarshalText([]byte(conf.Peer)); err != nil {
 			f.AddError("peer", err)
@@ -108,8 +110,27 @@ func (conf *configOf[T]) buildMicro(f *filter.Filter) {
 				f.AddReason("mappers["+strconv.Itoa(i)+"].matcher", locales.NotFound)
 				return
 			}
-			conf.mapper[m.Name] = mm(strings.Split(m.Args, ",")...)
+			args := strings.Split(m.Args, ",")
+			if !validateMatcherArgs(m.Matcher, args) {
+				f.AddReason("mappers["+strconv.Itoa(i)+"].args", locales.InvalidValue)
+				return
+			}
+			conf.mapper[m.Name] = mm(args...)
 		}
+	}
+}
+
+// validateMatcherArgs 校验内置 matcher 的参数，避免底层构造函数因参数不足或空值 panic。
+func validateMatcherArgs(name string, args []string) bool {
+	switch name {
+	case "hosts":
+		return len(args) > 0 && !slices.Contains(args, "")
+	case "prefix":
+		return len(args) > 0 && !slices.Contains(args[1:], "")
+	case "version":
+		return len(args) >= 3 && !slices.Contains(args[2:], "")
+	default:
+		return true
 	}
 }
 
@@ -128,4 +149,7 @@ func (r *registryConfig) build(c web.Cache, f *filter.Filter) {
 
 	r.s = s
 	r.registry = t(c, s(), strings.Split(r.Args, ",")...)
+	if r.registry == nil {
+		f.AddReason("args", locales.InvalidValue)
+	}
 }

@@ -220,16 +220,12 @@ func init() {
 	RegisterStrategy(registry.NewWeightedRoundRobinStrategy, "weighted-round-robin")
 
 	RegisterRegistryType(func(c web.Cache, s *registry.Strategy, arg ...string) registry.Registry {
-		if c == nil {
-			panic("参数 c 不能为空")
-		}
-
-		if len(arg) != 1 {
-			panic("参数 arg 数量必须为 1")
+		if c == nil || len(arg) != 1 {
+			return nil
 		}
 		freq, err := time.ParseDuration(arg[0])
 		if err != nil {
-			panic(err)
+			return nil
 		}
 
 		return registry.NewCache(c, s, freq)
