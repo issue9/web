@@ -11,6 +11,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"strings"
 
 	"github.com/issue9/localeutil"
 	"github.com/issue9/mux/v10/header"
@@ -81,7 +82,15 @@ func NewClient(
 	if c == nil {
 		c = &http.Client{}
 	}
-
+	if nego == nil {
+		panic("参数 nego 不能为 nil")
+	}
+	if s == nil {
+		panic("参数 s 不能为 nil")
+	}
+	if mt == nil {
+		panic("参数 mt 不能为 nil")
+	}
 	if reqIDKey != "" && reqIDGen == nil {
 		panic("当前 requestIDKey 不为空时 requestIDGen 也不能为空")
 	}
@@ -162,7 +171,13 @@ func (c *Client) ParseResponse[R any, E any](rsp *http.Response) (r *R, p *Probl
 
 	var inputCharset encoding.Encoding
 	if h := rsp.Header.Get(header.ContentType); h != "" {
-		if _, charset := qheader.ParseWithParam(h, "charset"); charset != "" && charset != header.UTF8 {
+		mt, charset := qheader.ParseWithParam(h, "charset")
+		mt = strings.TrimSpace(mt)
+		if mt != c.mediaType.Name() && mt != c.mediaType.ProblemName() {
+			err = localeutil.Error("the server returns an unmatched content-type %s", mt)
+			return
+		}
+		if charset != "" && charset != header.UTF8 {
 			inputCharset, err = htmlindex.Get(charset)
 			if err != nil {
 				return nil, nil, err
@@ -178,9 +193,7 @@ func (c *Client) ParseResponse[R any, E any](rsp *http.Response) (r *R, p *Probl
 	}
 
 	if problems.IsProblem(rsp.StatusCode) {
-		var e E
 		p = &Problem[E]{}
-		p.Extensions = e
 		if err = c.mediaType.Unmarshal(reader, p); err != nil {
 			return
 		}
@@ -248,10 +261,16 @@ func (c *Client) NewRequest(ctx context.Context, method, path string, body any) 
 }
 
 // URL 生成一条访问地址
+//
+// path 可以不以 / 开头，也可以为空；返回的地址始终保证节点与路径之间有一个 / 分隔。
 func (c *Client) URL(path string) (string, error) {
 	u, err := c.selector.Next()
 	if err != nil {
 		return "", err
+	}
+	u = strings.TrimRight(u, "/")
+	if path != "" && path[0] != '/' && path[0] != '?' {
+		path = "/" + path
 	}
 	return u + path, nil
 }

@@ -42,7 +42,7 @@ func TestServer_NewClient(t *testing.T) {
 
 	sel := selector.NewRoundRobin(false, 1)
 	sel.Update(selector.NewPeer(s.st.URL))
-	mt := negotiation.NewMediaType(codecs.NewJSON[client.Context](), header.JSON, "", "", negotiation.PatchKindNone)
+	mt := negotiation.NewMediaType(codecs.NewJSON[client.Context](), header.JSON, "application/problem+json", "", negotiation.PatchKindNone)
 	c := s.NewClient(s.st.Client, sel, mt)
 	a.NotNil(c)
 

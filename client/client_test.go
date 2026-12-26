@@ -52,6 +52,41 @@ func TestMediaTypeAccept(t *testing.T) {
 	a.Equal(mediaTypeAccept(mt), header.CBOR+",application/problem+cbor")
 }
 
+func TestNewClient(t *testing.T) {
+	a := assert.New(t, false)
+	nego := initNegotiation(a)
+	sel := selector.NewRoundRobin(false, 1)
+	sel.Update(selector.NewPeer("https://example.com"))
+	mt := newMediaType()
+
+	a.Panic(func() { NewClient(nil, nil, sel, mt, "", nil) }, "参数 nego 不能为 nil")
+	a.Panic(func() { NewClient(nil, nego, nil, mt, "", nil) }, "参数 s 不能为 nil")
+	a.Panic(func() { NewClient(nil, nego, sel, nil, "", nil) }, "参数 mt 不能为 nil")
+	a.Panic(func() { NewClient(nil, nego, sel, mt, header.XRequestID, nil) }, "当前 requestIDKey 不为空时 requestIDGen 也不能为空")
+	a.NotNil(NewClient(nil, nego, sel, mt, "", nil))
+}
+
+func TestClient_URL(t *testing.T) {
+	a := assert.New(t, false)
+	nego := initNegotiation(a)
+
+	sel := selector.NewRoundRobin(false, 1)
+	sel.Update(selector.NewPeer("https://example.com/"))
+	c := NewClient(nil, nego, sel, newMediaType(), "", nil)
+
+	u, err := c.URL("get")
+	a.NotError(err).Equal(u, "https://example.com/get")
+
+	u, err = c.URL("/get")
+	a.NotError(err).Equal(u, "https://example.com/get")
+
+	u, err = c.URL("")
+	a.NotError(err).Equal(u, "https://example.com")
+
+	u, err = c.URL("?a=b")
+	a.NotError(err).Equal(u, "https://example.com?a=b")
+}
+
 func TestClient_NewRequest(t *testing.T) {
 	a := assert.New(t, false)
 	nego := initNegotiation(a)
@@ -208,5 +243,43 @@ func TestClient_ParseResponse(t *testing.T) {
 			Equal(problem.Type, problems.AboutBlank).
 			Equal(problem.Status, http.StatusBadRequest).
 			Equal(problem.Extensions, &object{Name: "name"})
+	})
+
+	t.Run("unmatched-content-type", func(*testing.T) {
+		resp := &http.Response{
+			Header:        http.Header{},
+			Body:          io.NopCloser(bytes.NewBufferString(`{"name":"name"}`)),
+			StatusCode:    http.StatusOK,
+			ContentLength: 15,
+		}
+		resp.Header.Set(header.ContentType, qheader.BuildContentType(header.XML, header.UTF8))
+
+		rsp, problem, err := c.ParseResponse[object, any](resp)
+		a.Error(err).Nil(rsp).Nil(problem)
+	})
+
+	t.Run("problem-content-type", func(*testing.T) {
+		problemMT := negotiation.NewMediaType(codecs.NewJSON[Context](), header.JSON, "application/problem+json", "", negotiation.PatchKindNone)
+		pc := NewClient(nil, nego, sel, problemMT, "", nil)
+
+		p := &Problem[any]{
+			Type:   problems.AboutBlank,
+			Title:  "bad request",
+			Status: http.StatusBadRequest,
+		}
+		data, err := json.Marshal(p)
+		a.NotError(err).NotNil(data)
+
+		resp := &http.Response{
+			Header:        http.Header{},
+			Body:          io.NopCloser(bytes.NewBuffer(data)),
+			StatusCode:    http.StatusBadRequest,
+			ContentLength: int64(len(data)),
+		}
+		resp.Header.Set(header.ContentType, qheader.BuildContentType("application/problem+json", header.UTF8))
+
+		rsp, problem, err := pc.ParseResponse[object, any](resp)
+		a.NotError(err).Nil(rsp).NotNil(problem).
+			Equal(problem.Status, http.StatusBadRequest)
 	})
 }
