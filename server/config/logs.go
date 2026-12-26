@@ -146,22 +146,21 @@ func (conf *configOf[T]) buildLogs(f *filter.Filter) {
 func (conf *logsConfig) checkSyntax(f *filter.Filter) {
 	if conf.ErrHandler != "" {
 		if _, found := logErrHandlerFactory.get(conf.ErrHandler); !found {
-			f.AddReason("ErrHandler", locales.NotFound)
-			return
+			f.AddReason("errHandler", locales.NotFound)
 		}
 	}
 
 	for i, w := range conf.Handlers {
+		field := "logs.handlers[" + strconv.Itoa(i) + "]"
 		if _, found := logHandlersFactory.get(w.Type); !found {
-			f.AddReason("logs.handlers["+strconv.Itoa(i)+"].type", locales.NotFound)
-			return
+			f.AddReason(field+".type", locales.NotFound)
+			continue
 		}
 		// 自定义 handler 的校验逻辑耦合在构造函数中，语法校验模式不调用构造函数。
 		if validate, found := logsHandlerValidators[w.Type]; found {
-			validate(w.Args, f)
-			if f.HasError() {
-				return
-			}
+			f.ApplyFilter(field, func(ff *filter.Filter) {
+				validate(w.Args, ff)
+			})
 		}
 	}
 }
@@ -195,12 +194,11 @@ func (conf *logsConfig) build(f *filter.Filter) {
 	}
 
 	if conf.ErrHandler != "" {
-		eh, found := logErrHandlerFactory.get(conf.ErrHandler)
-		if !found {
-			f.AddReason("ErrHandler", locales.NotFound)
-			return
+		if eh, found := logErrHandlerFactory.get(conf.ErrHandler); !found {
+			f.AddReason("errHandler", locales.NotFound)
+		} else {
+			o = append(o, logs.WithErrorHandler(eh()))
 		}
-		o = append(o, logs.WithErrorHandler(eh()))
 	}
 
 	h, c := conf.buildHandler(f)
@@ -226,12 +224,16 @@ func (conf *logsConfig) buildHandler(f *filter.Filter) (logs.Handler, []func() e
 		factory, found := logHandlersFactory.get(w.Type)
 		if !found {
 			f.AddReason(field+".type", locales.NotFound)
-			return nil, nil
+			continue
 		}
 
-		ww, c := factory(w.Args, f)
+		var ww logs.Handler
+		var c func() error
+		f.ApplyFilter(field, func(ff *filter.Filter) {
+			ww, c = factory(w.Args, ff)
+		})
 		if f.HasError() {
-			return nil, nil
+			continue
 		}
 		if c != nil {
 			cleanup = append(cleanup, c)

@@ -81,7 +81,7 @@ type (
 
 func (conf *configOf[T]) buildMicro(f *filter.Filter) {
 	if conf.cache == nil {
-		panic("当前函数需要在 conf.Cache 初始化之后再调用")
+		return // cache 构建失败时其错误已被记录，此处无法继续构建依赖 cache 的注册中心
 	}
 
 	if conf.Registry != nil {

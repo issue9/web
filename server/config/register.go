@@ -178,7 +178,7 @@ func init() {
 
 	// RegisterIDGenerator
 
-	RegisterIDGenerator("date", func() (func() string, web.ServiceFunc) {
+	RegisterIDGenerator("number", func() (func() string, web.ServiceFunc) {
 		u := unique.NewNumber(100)
 		return u.String, u.Serve
 	})
@@ -186,7 +186,7 @@ func init() {
 		u := unique.NewString(100)
 		return u.String, u.Serve
 	})
-	RegisterIDGenerator("number", func() (func() string, web.ServiceFunc) {
+	RegisterIDGenerator("date", func() (func() string, web.ServiceFunc) {
 		u := unique.NewDate(100)
 		return u.String, u.Serve
 	})

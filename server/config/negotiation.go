@@ -9,7 +9,6 @@ import (
 	"strconv"
 
 	"github.com/issue9/filter"
-	"github.com/issue9/sliceutil"
 
 	"github.com/issue9/web"
 	"github.com/issue9/web/locales"
@@ -81,7 +80,7 @@ func (conf *configOf[T]) buildNegotiation(f *filter.Filter) {
 
 	for index, e := range conf.Compressors {
 		if enc, found := compressorFactory.get(e.ID); !found {
-			f.AddReason("compresses["+strconv.Itoa(index)+"].id", locales.NotFound)
+			f.AddReason("compressions["+strconv.Itoa(index)+"].id", locales.NotFound)
 		} else {
 			c.AddCompressor(enc, e.Types...)
 		}
@@ -91,37 +90,61 @@ func (conf *configOf[T]) buildNegotiation(f *filter.Filter) {
 }
 
 func (conf *configOf[T]) sanitizeMediaTypes(c *web.Negotiation, f *filter.Filter) {
-	indexes := sliceutil.Dup(conf.MediaTypes, func(i, j *mediaTypeConfig) bool { return i.Name == j.Name })
-	if len(indexes) > 0 {
-		f.AddReason("mediaTypes["+strconv.Itoa(indexes[0])+"].name", locales.DuplicateValue)
-		return
-	}
-
+	seen := make(map[string]bool, len(conf.MediaTypes))
 	for index, item := range conf.MediaTypes {
+		field := "mediaTypes[" + strconv.Itoa(index) + "]"
+		valid := true
+
+		if item.Name == "" {
+			f.AddReason(field+".name", locales.CanNotBeEmpty)
+			valid = false
+		} else if seen[item.Name] {
+			f.AddReason(field+".name", locales.DuplicateValue)
+			valid = false
+		} else {
+			seen[item.Name] = true
+		}
+
+		switch item.Method {
+		case "", http.MethodPatch, "QUERY":
+		default:
+			f.AddReason(field+".method", locales.InvalidValue)
+			valid = false
+		}
+
 		codec, found := codecFactory.get(item.Target)
 		if !found {
-			f.AddReason("mediaTypes["+strconv.Itoa(index)+"].target", locales.NotFound)
-			return
+			f.AddReason(field+".target", locales.NotFound)
+			valid = false
 		}
 
 		kind := negotiation.PatchKindNone
 		switch item.PatchKind {
 		case "patcher":
 			if item.Method != http.MethodPatch {
-				f.AddReason("mediaTypes["+strconv.Itoa(index)+"].pathKind", locales.InvalidValue)
+				f.AddReason(field+".patchKind", locales.InvalidValue)
+				valid = false
+			} else {
+				kind = negotiation.PatchKindPatcher
 			}
-			kind = negotiation.PatchKindPatcher
 		case "merger":
 			if item.Method != http.MethodPatch {
-				f.AddReason("mediaTypes["+strconv.Itoa(index)+"].pathKind", locales.InvalidValue)
+				f.AddReason(field+".patchKind", locales.InvalidValue)
+				valid = false
+			} else {
+				kind = negotiation.PatchKindMerger
 			}
-			kind = negotiation.PatchKindMerger
 		case "":
 		default:
-			f.AddReason("mediaTypes["+strconv.Itoa(index)+"].pathKind", locales.InvalidValue)
+			f.AddReason(field+".patchKind", locales.InvalidValue)
+			valid = false
 		}
 
-		c.AddMediaType(negotiation.NewMediaType(codec, item.Name, item.Problem, item.Method, kind))
+		// 上述任一校验失败都不能调用 AddMediaType：
+		// name 为空或 patchKind 与 method 不匹配均会让 NewMediaType panic，重复名会让 AddMediaType panic。
+		if valid {
+			c.AddMediaType(negotiation.NewMediaType(codec, item.Name, item.Problem, item.Method, kind))
+		}
 	}
 
 	conf.negotiation = c

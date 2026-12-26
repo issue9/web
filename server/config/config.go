@@ -4,7 +4,7 @@
 
 //go:generate gsd -lang=zh-CN -dir=./ -o=./README.md -tags=json,xml,yaml,toml,huml,kdl -object=configOf -title=配置对象 "-desc=包含从配置文件初始化 Server 对象需要的所有配置项"
 
-// Package config 从配置文件加载 [server.options]
+// Package config 从配置文件初始化 [web.Server]
 //
 // NOTE: 部分配置项在实际运行之后再修改，可能导致程序出错，比如唯一 ID 的生成器，
 // 修改之后可能导致与之前的 ID 重复等问题。
@@ -285,7 +285,8 @@ func (conf *configOf[T]) filter() filter.Map {
 	}
 
 	e, c := filter.CreateMapCollector()
-	f := filter.New("o", true, c)
+
+	f := filter.New("o", !conf.syntaxOnly, c) // 语法检测模式（syntaxOnly）纯校验无副作用，收集全部错误以便一次报全。
 
 	f.Apply("language", &conf.languageTag, func(value *language.Tag) web.LocaleStringer {
 		if conf.Language == "" {
@@ -310,9 +311,7 @@ func (conf *configOf[T]) filter() filter.Map {
 
 	// 即使用户配置恰好为零值也应执行 ConfigFilter，仅当为 nil 指针时跳过，避免对 nil 接收者调用 FilterConfig。
 	if s, ok := (any)(conf.User).(ConfigFilter); ok && !isNilPointer(s) {
-		if f.ApplyFilter("user", s.FilterConfig); f.HasError() {
-			return e
-		}
+		f.ApplyFilter("user", s.FilterConfig)
 	}
 
 	if f.HasError() {

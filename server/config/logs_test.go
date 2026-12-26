@@ -34,7 +34,28 @@ func TestLogsConfig_build(t *testing.T) {
 	conf = &logsConfig{ErrHandler: "not-exists"}
 	e, f = buildFilter()
 	conf.build(f)
-	a.True(f.HasError()).NotEmpty(e["ErrHandler"])
+	a.True(f.HasError()).NotEmpty(e["errHandler"])
+}
+
+func TestLogsConfig_handlerFieldPrefix(t *testing.T) {
+	a := assert.New(t, false)
+
+	// build 模式下，handler 的错误名应带上 logs.handlers[i] 前缀以便定位
+	conf := &logsConfig{
+		Levels: []logs.Level{logs.LevelInfo},
+		Handlers: []*logHandlerConfig{
+			{Type: "term", Args: []string{"stdout", "erro:red"}},
+			{Type: "file", Args: []string{"./testdata"}}, // 参数不足
+		},
+	}
+	e, f := buildFilter()
+	conf.build(f)
+	a.True(f.HasError()).NotEmpty(e["logs.handlers[1].args"])
+
+	// checkSyntax 模式下同样带前缀
+	e, f = buildFilter()
+	conf.checkSyntax(f)
+	a.True(f.HasError()).NotEmpty(e["logs.handlers[1].args"])
 }
 
 func TestLogsConfig_buildHandler(t *testing.T) {
