@@ -5,6 +5,7 @@
 package web
 
 import (
+	"context"
 	"net/http"
 	"testing"
 	"time"
@@ -45,19 +46,20 @@ func TestServer_NewClient(t *testing.T) {
 	c := s.NewClient(s.st.Client, sel, mt)
 	a.NotNil(c)
 
-	resp, p, err := c.Get[object, any]("/get")
+	ctx := context.Background()
+	resp, p, err := c.Get[object, any](ctx, "/get")
 	a.NotError(err).
 		Equal(resp, &object{Name: "name"}).
 		Nil(p)
 
-	resp, p, err = c.Delete[object, any]("/get")
+	resp, p, err = c.Delete[object, any](ctx, "/get")
 	a.NotError(err).
 		Zero(resp).
 		NotNil(p).
 		Equal(p.Type, problems.AboutBlank).
 		Equal(p.Status, http.StatusMethodNotAllowed)
 
-	resp, p, err = c.Post[object, any]("/post", nil)
+	resp, p, err = c.Post[object, any](ctx, "/post", nil)
 	a.NotError(err).
 		Zero(resp).
 		NotNil(p).
@@ -65,19 +67,19 @@ func TestServer_NewClient(t *testing.T) {
 		Nil(p.Extensions)
 
 	// 指定具体的 E 类型可获得类型安全的 Extensions
-	resp, typedProblem, err := c.Post[object, *object]("/post", &object{Age: 1, Name: "invalid"})
+	resp, typedProblem, err := c.Post[object, *object](ctx, "/post", &object{Age: 1, Name: "invalid"})
 	a.NotError(err).
 		Zero(resp).
 		NotNil(typedProblem).
 		Equal(typedProblem.Type, problems.AboutBlank).
 		Equal(typedProblem.Extensions, &object{Name: "name"})
 
-	resp, p, err = c.Post[object, any]("/post", &object{Age: 1, Name: "name"})
+	resp, p, err = c.Post[object, any](ctx, "/post", &object{Age: 1, Name: "name"})
 	a.NotError(err).
 		Nil(p).
 		Equal(resp, &object{Age: 1, Name: "name"})
 
-	resp, p, err = c.Patch[object, any]("/not-exists", nil)
+	resp, p, err = c.Patch[object, any](ctx, "/not-exists", nil)
 	a.NotError(err).
 		Zero(resp).
 		NotNil(p).

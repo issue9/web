@@ -6,11 +6,14 @@ package client
 
 import (
 	"bytes"
+	"context"
 	"encoding/json/v2"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"strconv"
 	"testing"
+	"time"
 
 	"github.com/issue9/assert/v6"
 	"github.com/issue9/mux/v10/header"
@@ -19,6 +22,7 @@ import (
 	"github.com/issue9/web/internal/qheader"
 	"github.com/issue9/web/negotiation"
 	"github.com/issue9/web/negotiation/codecs"
+	"github.com/issue9/web/negotiation/compressors"
 	"github.com/issue9/web/problems"
 	"github.com/issue9/web/selector"
 )
@@ -38,6 +42,16 @@ func newMediaType() *negotiation.MediaType[Context] {
 	return negotiation.NewMediaType(codecs.NewJSON[Context](), header.JSON, "", "", negotiation.PatchKindNone)
 }
 
+func TestMediaTypeAccept(t *testing.T) {
+	a := assert.New(t, false)
+
+	mt := negotiation.NewMediaType(codecs.NewCBOR[Context](), header.CBOR, "", "", negotiation.PatchKindNone)
+	a.Equal(mediaTypeAccept(mt), header.CBOR)
+
+	mt = negotiation.NewMediaType(codecs.NewCBOR[Context](), header.CBOR, "application/problem+cbor", "", negotiation.PatchKindNone)
+	a.Equal(mediaTypeAccept(mt), header.CBOR+",application/problem+cbor")
+}
+
 func TestClient_NewRequest(t *testing.T) {
 	a := assert.New(t, false)
 	nego := initNegotiation(a)
@@ -50,12 +64,51 @@ func TestClient_NewRequest(t *testing.T) {
 		NotNil(c.mediaType).
 		NotNil(c.Client())
 
-	req, err := c.NewRequest(http.MethodPost, "/post", &object{Age: 11})
+	req, err := c.NewRequest(context.Background(), http.MethodPost, "/post", &object{Age: 11})
 	a.NotError(err).NotNil(req).
 		Equal(req.Header.Get(header.Accept), mediaTypeAccept(mt)).
 		Equal(req.Header.Get(header.XRequestID), "123").
-		Equal(req.Header.Get(header.AcceptEncoding), nego.AcceptEncodingHeader()).
+		Equal(req.Header.Get(header.AcceptEncoding), header.Identity).
 		Equal(req.Header.Get(header.ContentType), qheader.BuildContentType(header.JSON, header.UTF8))
+
+	// ctx 为 nil 时采用 context.Background()，不应 panic
+	req, err = c.NewRequest(nil, http.MethodPost, "/post", nil)
+	a.NotError(err).NotNil(req)
+
+	// 配置了压缩器时，应直接使用协商生成的 Accept-Encoding 报头
+	nego.AddCompressor(compressors.NewGzip(8), header.JSON)
+	req, err = c.NewRequest(context.Background(), http.MethodPost, "/post", &object{Age: 11})
+	a.NotError(err).NotNil(req).
+		Equal(req.Header.Get(header.AcceptEncoding), nego.AcceptEncodingHeader())
+}
+
+func TestClient_Context(t *testing.T) {
+	a := assert.New(t, false)
+	nego := initNegotiation(a)
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set(header.ContentType, qheader.BuildContentType(header.JSON, header.UTF8))
+		<-r.Context().Done()
+	}))
+	defer srv.Close()
+
+	sel := selector.NewRoundRobin(false, 1)
+	sel.Update(selector.NewPeer(srv.URL))
+	c := NewClient(srv.Client(), nego, sel, newMediaType(), "", nil)
+
+	t.Run("cancel", func(*testing.T) {
+		ctx, cancel := context.WithCancel(context.Background())
+		cancel()
+		_, _, err := c.Get[object, any](ctx, "/slow")
+		a.ErrorIs(err, context.Canceled)
+	})
+
+	t.Run("timeout", func(*testing.T) {
+		ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
+		defer cancel()
+		_, _, err := c.Get[object, any](ctx, "/slow")
+		a.ErrorIs(err, context.DeadlineExceeded)
+	})
 }
 
 func TestClient_ParseResponse(t *testing.T) {
@@ -81,6 +134,32 @@ func TestClient_ParseResponse(t *testing.T) {
 		resp.Header.Set(header.ContentLength, "0")
 		res, problem, err := c.ParseResponse[any, any](resp)
 		a.NotError(err).Nil(res).Nil(problem)
+	})
+
+	t.Run("empty-body-problem", func(*testing.T) {
+		resp := &http.Response{
+			Header:        http.Header{},
+			StatusCode:    http.StatusBadRequest,
+			ContentLength: 0,
+		}
+		res, problem, err := c.ParseResponse[object, any](resp)
+		a.NotError(err).Nil(res).NotNil(problem).
+			Equal(problem.Status, http.StatusBadRequest)
+	})
+
+	t.Run("nil-body", func(*testing.T) {
+		resp := &http.Response{
+			Header:        http.Header{},
+			StatusCode:    http.StatusNoContent,
+			ContentLength: -1,
+		}
+		res, problem, err := c.ParseResponse[object, any](resp)
+		a.NotError(err).Nil(res).Nil(problem)
+
+		resp.StatusCode = http.StatusNotFound
+		res, problem, err = c.ParseResponse[object, any](resp)
+		a.NotError(err).Nil(res).NotNil(problem).
+			Equal(problem.Status, http.StatusNotFound)
 	})
 
 	t.Run("normal", func(*testing.T) {
