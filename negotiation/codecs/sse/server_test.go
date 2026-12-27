@@ -19,6 +19,7 @@ import (
 	"golang.org/x/text/language"
 
 	"github.com/issue9/web"
+	"github.com/issue9/web/internal/bufpool"
 	"github.com/issue9/web/negotiation"
 	"github.com/issue9/web/negotiation/codecs"
 	"github.com/issue9/web/problems"
@@ -93,6 +94,51 @@ event:event
 retry:50
 
 `)
+}
+
+func TestServer_keepAlive(t *testing.T) {
+	a := assert.New(t, false)
+
+	srv := &Server[string]{keepAliveDur: 10 * time.Millisecond}
+	src := &Source{
+		buf:  make(chan *bufpool.Buffer, 1),
+		exit: make(chan struct{}),
+		done: make(chan struct{}),
+	}
+	now := time.Now()
+	src.last.Store(now.UnixNano())
+
+	// 未超过心跳间隔，不应发送心跳
+	srv.keepAliveSource(src, now.Add(5*time.Millisecond))
+	a.Equal(len(src.buf), 0)
+
+	// 超过心跳间隔，应发送心跳注释行
+	srv.keepAliveSource(src, now.Add(20*time.Millisecond))
+	a.Equal(len(src.buf), 1)
+	b := <-src.buf
+	a.Equal(b.String(), ":\n\n")
+	b.Free()
+
+	// done 关闭后不再发送，也不应 panic
+	close(src.done)
+	srv.keepAliveSource(src, now.Add(time.Second))
+	a.Equal(len(src.buf), 0)
+}
+
+func TestSource_SentAfterDone(t *testing.T) {
+	a := assert.New(t, false)
+
+	src := &Source{
+		buf:  make(chan *bufpool.Buffer, 1),
+		exit: make(chan struct{}),
+		done: make(chan struct{}),
+	}
+	close(src.done)
+	src.Sent([]string{"data"}, "", "") // 不应 panic 或阻塞
+	a.Equal(len(src.buf), 0)
+
+	src.Close()
+	src.Close() // 幂等，不应 panic
 }
 
 func TestSource_bytes(t *testing.T) {

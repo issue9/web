@@ -80,9 +80,9 @@ func getTranslateFuncMap() template.FuncMap {
 }
 
 // 生成适用当前会话的模板，这会添加一个当前语言的翻译方法 t
-func (h *HTML) buildCurrentTpl(ctx *web.Context) *template.Template {
+func (h *HTML) buildCurrentTpl(ctx *web.Context) (*template.Template, error) {
 	if len(h.tpls) == 0 {
-		return nil
+		return nil, nil
 	}
 
 	tag, _, _ := h.matcher.Match(ctx.LanguageTag())
@@ -90,11 +90,20 @@ func (h *HTML) buildCurrentTpl(ctx *web.Context) *template.Template {
 	if !found && tag != language.Und {
 		tpl = h.tpls[language.Und]
 	}
+	if tpl == nil {
+		return nil, nil
+	}
 
-	return tpl.Funcs(template.FuncMap{
+	// 使用副本，避免并发修改共享模板的 funcs map，也防止翻译闭包跨请求串用 ctx。
+	cloned, err := tpl.Clone()
+	if err != nil {
+		return nil, err
+	}
+
+	return cloned.Funcs(template.FuncMap{
 		"t": func(msg string, v ...any) string { return ctx.Sprintf(msg, v...) },
 		"tt": func(tag, msg string, v ...any) string {
 			return ctx.Server().Negotiation().NewLocalePrinter(language.MustParse(tag)).Sprintf(msg, v...)
 		},
-	})
+	}), nil
 }

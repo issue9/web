@@ -360,6 +360,9 @@ func (o *Operation) Callback(name, path, method string, f func(*Operation)) *Ope
 		item = &PathItem{}
 		c.Callback[path] = item
 	}
+	if item.Operations == nil {
+		item.Operations = make(map[string]*Operation, 1)
+	}
 
 	opt, found := item.Operations[method]
 	if !found {
@@ -370,11 +373,7 @@ func (o *Operation) Callback(name, path, method string, f func(*Operation)) *Ope
 		f(opt)
 	}
 
-	if item.Operations == nil {
-		item.Operations = map[string]*Operation{method: opt}
-	} else {
-		item.Operations[method] = opt
-	}
+	item.Operations[method] = opt
 
 	return o
 }

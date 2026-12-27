@@ -5,7 +5,10 @@
 package html_test
 
 import (
+	"io"
+	"net/http"
 	"os"
+	"sync"
 	"testing"
 
 	"github.com/issue9/assert/v6"
@@ -98,4 +101,69 @@ func TestInstall_withLocalized(t *testing.T) {
 		Do().
 		Status(200).
 		StringBody("\n<div>hant繁</div>\n<div>hans</div>\n")
+}
+
+// 并发请求不同语言时，翻译闭包不得跨请求串用 ctx，也不得并发修改共享模板。
+func TestHTML_Concurrent(t *testing.T) {
+	localized := map[language.Tag]string{language.SimplifiedChinese: "cmn-hans", language.TraditionalChinese: "cmn-hant", language.Und: "cmn-hans"}
+	a := assert.New(t, false)
+	h := html.New()
+	h.Install(nil, localized, "*.tpl", os.DirFS("./testdata/dir"))
+	s, ts := newServer(a, "cmn-hans", h)
+
+	type obj struct {
+		XMLName struct{} `html:"t"`
+	}
+	s.Routers().New("def", nil).Get("/path", func(ctx *web.Context) web.Responser {
+		return web.ResponserFunc(func(ctx *web.Context) { ctx.Render(200, &obj{}) })
+	})
+
+	// 先触发 startuptest 服务的初始化，避免并发首次访问 URL() 时的懒启动竞态。
+	baseURL, client := ts.URL(), ts.Client()
+
+	fetch := func(lang string) (string, error) {
+		req, err := http.NewRequest(http.MethodGet, baseURL+"/path", nil)
+		if err != nil {
+			return "", err
+		}
+		req.Header.Set(header.AcceptLanguage, lang)
+		req.Header.Set(header.Accept, header.HTML)
+		resp, err := client.Do(req)
+		if err != nil {
+			return "", err
+		}
+		defer resp.Body.Close()
+		bs, err := io.ReadAll(resp.Body)
+		return string(bs), err
+	}
+
+	const n = 20
+	var wg sync.WaitGroup
+	errs := make(chan string, n*2)
+	for range n {
+		wg.Add(2)
+		go func() {
+			defer wg.Done()
+			body, err := fetch("cmn-hans")
+			if err != nil {
+				errs <- err.Error()
+			} else if body != "\n<div>hans简</div>\n<div>hans</div>\n" {
+				errs <- "hans: " + body
+			}
+		}()
+		go func() {
+			defer wg.Done()
+			body, err := fetch("cmn-hant")
+			if err != nil {
+				errs <- err.Error()
+			} else if body != "\n<div>hant繁</div>\n<div>hans</div>\n" {
+				errs <- "hant: " + body
+			}
+		}()
+	}
+	wg.Wait()
+	close(errs)
+	for err := range errs {
+		t.Error(err)
+	}
 }

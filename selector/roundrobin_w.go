@@ -65,6 +65,9 @@ func (s *weightedRoundRobin) Update(peers ...Peer) {
 		if !ok {
 			panic("p 必须实现 WeightedPeer 接口")
 		}
+		if wp.Weight() <= 0 {
+			panic("WeightedPeer.Weight 返回值必须大于零")
+		}
 
 		s.peers = append(s.peers, wp)
 		s.effectiveWeight = append(s.effectiveWeight, wp.Weight())

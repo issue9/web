@@ -11,6 +11,8 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/issue9/mux/v10/header"
@@ -27,20 +29,23 @@ type (
 	// T 表示用于区分不同事件源的 ID，比如按用户区分，
 	// 那么该类型可能是 int64 类型的用户 ID 值。
 	Server[T comparable] struct {
-		bufCap  int
-		s       *web.Server
-		retry   string
-		sources *xsync.Map[T, *Source]
+		bufCap       int
+		s            *web.Server
+		retry        string
+		sources      *xsync.Map[T, *Source]
+		keepAliveDur time.Duration
 	}
 
 	Source struct {
-		last time.Time
+		last atomic.Int64 // 最近一次成功发送数据的 UnixNano
 
 		lastID string
 		retry  string
 		buf    chan *bufpool.Buffer
 		exit   chan struct{}
-		done   chan struct{}
+		done   chan struct{} // connect 退出后关闭，用于唤醒 wait 及阻止继续发送
+
+		closeOnce sync.Once
 	}
 
 	SourceEvent struct {
@@ -66,10 +71,11 @@ type (
 // desc 对该 SSE 服务的描述；
 func NewServer[T comparable](s *web.Server, retry, keepAlive time.Duration, bufCap int, desc web.LocaleStringer) *Server[T] {
 	srv := &Server[T]{
-		bufCap:  bufCap,
-		s:       s,
-		retry:   strconv.FormatInt(retry.Milliseconds(), 10),
-		sources: xsync.NewMap[T, *Source](),
+		bufCap:       bufCap,
+		s:            s,
+		retry:        strconv.FormatInt(retry.Milliseconds(), 10),
+		sources:      xsync.NewMap[T, *Source](),
+		keepAliveDur: keepAlive,
 	}
 
 	s.Services().AddFunc(desc, srv.serve)
@@ -82,13 +88,30 @@ func NewServer[T comparable](s *web.Server, retry, keepAlive time.Duration, bufC
 
 func (srv *Server[T]) keepAlive(now time.Time) error {
 	for _, v := range srv.Sources() {
-		if v.last.After(now) {
-			b := bufpool.New()
-			b.AppendBytes(':', '\n', '\n')
-			v.buf <- b
-		}
+		srv.keepAliveSource(v, now)
 	}
 	return nil
+}
+
+func (srv *Server[T]) keepAliveSource(v *Source, now time.Time) {
+	select {
+	case <-v.done:
+		return
+	default:
+	}
+
+	// 距离上次发送数据已超过心跳间隔，才发送心跳包。
+	if now.UnixNano()-v.last.Load() < srv.keepAliveDur.Nanoseconds() {
+		return
+	}
+
+	b := bufpool.New()
+	b.AppendBytes(':', '\n', '\n')
+	select {
+	case <-v.done:
+		b.Free()
+	case v.buf <- b:
+	}
 }
 
 func (srv *Server[T]) serve(ctx context.Context) error {
@@ -125,23 +148,19 @@ func (srv *Server[T]) NewSource(sid T, ctx *web.Context) (s *Source, wait func()
 	}
 
 	s = &Source{
-		last: ctx.Begin(),
-
 		lastID: ctx.Request().Header.Get(header.LastEventID),
 		retry:  srv.retry,
 		buf:    make(chan *bufpool.Buffer, srv.bufCap),
-		exit:   make(chan struct{}, 1),
-		done:   make(chan struct{}, 1),
+		exit:   make(chan struct{}),
+		done:   make(chan struct{}),
 	}
+	s.last.Store(ctx.Begin().UnixNano())
 	srv.sources.Store(sid, s)
 
 	go func() {
-		s.connect(ctx) // 阻塞，出错退出
-		defer func() {
-			close(s.buf) // 退出之前关闭，防止退出之后，依然有数据源源不断地从 Sent 输入。
-			s.buf = nil
-		}()
-		defer srv.sources.Delete(sid) // 如果 connect 返回，说明断开了连接，删除 sources 中的记录。
+		s.connect(ctx)          // 阻塞，出错退出
+		close(s.done)           // 唤醒 wait，并阻止 Sent/keepAlive 继续向 buf 发送
+		srv.sources.Delete(sid) // 如果 connect 返回，说明断开了连接，删除 sources 中的记录。
 	}()
 	return s, s.wait
 }
@@ -158,10 +177,8 @@ func (s *Source) connect(ctx *web.Context) {
 	for {
 		select {
 		case <-ctx.Request().Context().Done():
-			s.done <- struct{}{}
 			return
 		case <-s.exit: // 由 Source.Close 触发
-			s.done <- struct{}{}
 			return
 		case buf := <-s.buf:
 			if s.lastID != "" {
@@ -169,21 +186,22 @@ func (s *Source) connect(ctx *web.Context) {
 			}
 
 			if _, err := ctx.Write(buf.Bytes()); err != nil {
+				buf.Free()
 				ctx.Logs().ERROR().Error(err)
-				s.done <- struct{}{}
-				continue // 出错即退出，由客户端自行重连。
+				return // 出错即退出，由客户端自行重连。
 			}
 
 			if err := rc.Flush(); err != nil {
+				buf.Free()
 				if errors.Is(err, http.ErrNotSupported) {
 					panic(err) // 不支持功能，直接 panic
 				}
 				ctx.Logs().ERROR().Error(err)
-				s.done <- struct{}{}
-				continue // 出错即退出，由客户端自行重连。
+				return // 出错即退出，由客户端自行重连。
 			}
 
 			buf.Free()
+			s.last.Store(time.Now().UnixNano())
 		}
 	}
 }
@@ -234,8 +252,17 @@ func (s *Source) LastEventID() string { return s.lastID }
 //
 // id 和 event 都可以为空，表示不需要这些值；
 func (s *Source) Sent(data []string, event, id string) {
-	if s.buf != nil {
-		s.buf <- s.bytes(data, event, id)
+	select {
+	case <-s.done:
+		return
+	default:
+	}
+
+	b := s.bytes(data, event, id)
+	select {
+	case <-s.done:
+		b.Free()
+	case s.buf <- b:
 	}
 }
 
@@ -274,7 +301,7 @@ func (s *Source) bytes(data []string, event, id string) *bufpool.Buffer {
 // Close 关闭当前事件源
 //
 // 这将导致关联的 [Server.NewSource] 的 wait 直接返回。
-func (s *Source) Close() { s.exit <- struct{}{} }
+func (s *Source) Close() { s.closeOnce.Do(func() { close(s.exit) }) }
 
 func (s *Source) wait() { <-s.done }
 

@@ -351,11 +351,15 @@ func schemaFromObjectType(d *Document, t reflect.Type, isRoot bool, rootName str
 }
 
 func (s *Schema) isBasicType() bool {
+	if s == nil {
+		return false
+	}
+
 	switch s.Type {
 	case TypeObject:
 		return false
 	case TypeArray:
-		return s.Items.isBasicType()
+		return s.Items != nil && s.Items.isBasicType()
 	default:
 		return true
 	}

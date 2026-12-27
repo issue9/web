@@ -81,7 +81,10 @@ func (h *HTML) Marshal(ctx *web.Context, val any) ([]byte, error) {
 }
 
 func (h *HTML) marshal(ctx *web.Context, val any) ([]byte, error) {
-	tpl := h.buildCurrentTpl(ctx)
+	tpl, err := h.buildCurrentTpl(ctx)
+	if err != nil {
+		return nil, err
+	}
 	if tpl == nil {
 		return nil, codecs.ErrUnsupported()
 	}

@@ -183,4 +183,15 @@ func TestSchema_isBasicType(t *testing.T) {
 
 	s = NewSchema([]string{}, nil, nil)
 	a.True(s.isBasicType())
+
+	// 数组缺少 Items 定义时不应 panic，且不属于基本类型。
+	s = &Schema{Type: TypeArray}
+	a.False(s.isBasicType())
+
+	// 嵌套数组同样适用。
+	s = &Schema{Type: TypeArray, Items: &Schema{Type: TypeArray}}
+	a.False(s.isBasicType())
+
+	var nilSchema *Schema
+	a.False(nilSchema.isBasicType())
 }

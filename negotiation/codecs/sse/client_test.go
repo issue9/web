@@ -7,6 +7,9 @@ package sse
 import (
 	"context"
 	"encoding/json/v2"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"strconv"
 	"testing"
@@ -15,6 +18,7 @@ import (
 	"github.com/issue9/assert/v6"
 	"github.com/issue9/logs/v8"
 	"github.com/issue9/logs/v8/handlers"
+	"github.com/issue9/mux/v10/header"
 	"golang.org/x/text/language"
 
 	"github.com/issue9/web"
@@ -128,4 +132,41 @@ func TestOnMessage(t *testing.T) {
 
 	a.Equal(<-msg5, &Message{Data: []string{"{\"ID\":5,\"LastID\":\"\"}"}, Event: "se", Retry: 50}).
 		Equal(<-msg6, &Message{Data: []string{"{\"ID\":6,\"LastID\":\"\"}"}, Event: "se", Retry: 50})
+}
+
+func TestOnMessage_statusAndEOF(t *testing.T) {
+	a := assert.New(t, false)
+	l := logs.New(handlers.NewTerm(io.Discard)).ERROR()
+
+	// 非 200 状态码应返回错误，且不启动 goroutine。
+	ts404 := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusNotFound)
+	}))
+	defer ts404.Close()
+	msg := make(chan *Message, 2)
+	a.Error(OnMessage(context.Background(), l, ts404.URL, ts404.Client(), msg))
+
+	// 服务端发送一条完整消息后关闭连接，应当只投递这一条消息，
+	// 之后不再投递空消息。
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set(header.ContentType, Mimetype)
+		_, _ = io.WriteString(w, "data:hello\n\n")
+	}))
+	defer ts.Close()
+
+	msg = make(chan *Message, 2)
+	a.NotError(OnMessage(context.Background(), l, ts.URL, ts.Client(), msg))
+	select {
+	case m := <-msg:
+		a.Equal(m.Data, []string{"hello"})
+		m.Free()
+	case <-time.After(time.Second):
+		t.Fatal("未收到消息")
+	}
+
+	select {
+	case m := <-msg:
+		t.Errorf("EOF 后不应再投递消息: %#v", m)
+	case <-time.After(100 * time.Millisecond):
+	}
 }

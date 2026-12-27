@@ -6,6 +6,7 @@ package jsonp
 
 import (
 	"net/http"
+	"net/url"
 	"sync"
 	"testing"
 
@@ -49,4 +50,26 @@ func TestJSONP(t *testing.T) {
 	ts.Get("/jsonp?cb=cb").Header(header.Accept, header.Javascript).Do().
 		Status(http.StatusBadRequest).
 		BodyEmpty()
+
+	// 合法的命名空间回调
+	ts.Get("/jsonp?callback=foo.bar_1").Header(header.Accept, header.Javascript).Do().
+		StringBody(`foo.bar_1("jsonp")`)
+
+	// 非法回调不得拼入 JS（XSS 注入）
+	for _, cb := range []string{"alert(1);//", "foo;bar", "1cb", ".cb", "cb.", "cb..fn", "cb(0)"} {
+		ts.Get("/jsonp?callback="+url.QueryEscape(cb)).Header(header.Accept, header.Javascript).Do().
+			Status(http.StatusBadRequest).
+			BodyEmpty()
+	}
+}
+
+func TestValidCallback(t *testing.T) {
+	a := assert.New(t, false)
+
+	for _, s := range []string{"cb", "foo.bar", "$cb_1", "a.B$c.d0"} {
+		a.True(validCallback(s), s)
+	}
+	for _, s := range []string{"", "1cb", ".cb", "cb.", "cb..fn", "alert(1);//", "a b", "a-b", "a(b)"} {
+		a.False(validCallback(s), s)
+	}
 }

@@ -7,11 +7,13 @@ package sse
 import (
 	"bufio"
 	"context"
+	"errors"
 	"net/http"
 	"strconv"
 	"strings"
 	"sync"
 
+	"github.com/issue9/localeutil"
 	"github.com/issue9/mux/v10/header"
 
 	"github.com/issue9/web"
@@ -83,27 +85,47 @@ func OnMessage(ctx context.Context, l *web.Logger, url string, c *http.Client, m
 	if err != nil {
 		return err
 	}
+	if resp.StatusCode != http.StatusOK {
+		resp.Body.Close()
+		return localeutil.Error("invalid sse status code %d", resp.StatusCode)
+	}
 
 	s := bufio.NewScanner(resp.Body)
 	s.Split(bufio.ScanLines)
 	go func() {
+		defer resp.Body.Close()
 		for {
 			m := newEmptyMessage()
+			completed := false
 			for s.Scan() {
-				if s.Err() != nil {
-					l.Error(s.Err())
-					continue
-				}
-
 				if line := s.Text(); line != "" {
 					if err := m.append(line); err != nil {
 						l.Error(err)
 					}
 					continue
 				}
+				completed = true
 				break // 有空行，表示已经结束一个会话。
 			}
-			msg <- m
+
+			if err := s.Err(); err != nil {
+				if !errors.Is(err, context.Canceled) {
+					l.Error(err)
+				}
+				m.Free()
+				return
+			}
+			if !completed { // EOF，连接已关闭，不再投递空消息。
+				m.Free()
+				return
+			}
+
+			select {
+			case msg <- m:
+			case <-ctx.Done():
+				m.Free()
+				return
+			}
 		}
 	}()
 

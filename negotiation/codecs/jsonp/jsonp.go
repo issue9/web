@@ -9,6 +9,7 @@ import (
 	"encoding/json/v2"
 	"io"
 	"net/http"
+	"strings"
 	"sync"
 	"unique"
 
@@ -21,6 +22,9 @@ import (
 
 // ProblemCallbackUnset 表示查询参数中没有 key 指定的参数或是参数值为空时的应该返回的 [web.Problem]
 var ProblemCallbackUnset = unique.Make("callback-unset")
+
+// ProblemCallbackInvalid 表示查询参数中的回调函数名不合法时的应该返回的 [web.Problem]
+var ProblemCallbackInvalid = unique.Make("callback-invalid")
 
 var once = &sync.Once{}
 
@@ -50,10 +54,37 @@ func (j jsonp) Marshal(ctx *web.Context, v any) ([]byte, error) {
 	if callback == "" {
 		return nil, problems.NewError(ProblemCallbackUnset, locales.NewFieldError(string(j), locales.CanNotBeEmpty))
 	}
+	if !validCallback(callback) {
+		return nil, problems.NewError(ProblemCallbackInvalid, locales.NewFieldError(string(j), locales.InvalidValue))
+	}
 
 	b := errwrap.NewStringsBuilder()
 	b.WString(callback).WByte('(').WBytes(data).WByte(')')
 	return []byte(b.Writer.String()), b.Err
+}
+
+// 判断 callback 是否为合法的 JS 标识符（允许点号分隔的命名空间），
+// 避免将任意查询参数直接拼入 JS 造成 XSS 注入。
+func validCallback(s string) bool {
+	if s == "" {
+		return false
+	}
+
+	for seg := range strings.SplitSeq(s, ".") {
+		if seg == "" {
+			return false
+		}
+		for i := 0; i < len(seg); i++ {
+			c := seg[i]
+			switch {
+			case c == '_' || c == '$' || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'):
+			case c >= '0' && c <= '9' && i > 0:
+			default:
+				return false
+			}
+		}
+	}
+	return true
 }
 
 func (j jsonp) Unmarshal(r io.Reader, v any) error { return json.UnmarshalRead(r, v) }
@@ -66,6 +97,12 @@ func Install(s *web.Server) {
 			Type:   "callback-unset",
 			Status: http.StatusBadRequest,
 			Title:  web.Phrase("the jsonp callback is unset"),
+		})
+		s.Problems().Add("", &problems.Item{
+			ID:     ProblemCallbackInvalid,
+			Type:   "callback-invalid",
+			Status: http.StatusBadRequest,
+			Title:  web.Phrase("the jsonp callback is invalid"),
 		})
 	})
 }

@@ -131,6 +131,20 @@ func TestOperation_Callback(t *testing.T) {
 	o.Callback("c1", "/path1", http.MethodGet, nil)
 	a.Length(o.Callbacks, 1)
 
+	// 同一 name/path/method 重复调用应累积到同一个 Operation，而非覆盖。
+	o.Callback("c1", "/path1", http.MethodGet, func(op *Operation) { op.ID = "cb1" })
+	o.Callback("c1", "/path1", http.MethodGet, func(op *Operation) {
+		a.Equal(op.ID, "cb1")
+		op.Deprecated = true
+	})
+	opt := o.Callbacks["c1"].Callback["/path1"].Operations[http.MethodGet]
+	a.NotNil(opt).Equal(opt.ID, "cb1").True(opt.Deprecated)
+
+	// 预设的 PathItem 即使 Operations 为 nil 也应能正常添加。
+	o.Callbacks["c1"].Callback["/path2"] = &PathItem{}
+	o.Callback("c1", "/path2", http.MethodPost, func(op *Operation) { op.ID = "cb2" })
+	a.Equal(o.Callbacks["c1"].Callback["/path2"].Operations[http.MethodPost].ID, "cb2")
+
 	a.PanicString(func() {
 		o.CallbackRef("c2", "c2", nil, nil)
 	}, "未找到引用 c2")
