@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2018-2024 caixw
+// SPDX-FileCopyrightText: 2018-2026 caixw
 //
 // SPDX-License-Identifier: MIT
 
@@ -27,17 +27,16 @@ func NewRoundRobin(weight bool, cap int) Updateable {
 }
 
 func (s *roundRobin) Next() (string, error) {
-	s.mux.RLock()
-	defer s.mux.RUnlock()
+	s.mux.Lock()
+	defer s.mux.Unlock()
 
-	l := len(s.peers)
-	switch l {
+	switch len(s.peers) {
 	case 0:
 		return "", ErrNoPeer()
 	case 1:
 		return s.peers[0].Addr(), nil
 	default:
-		if s.curr++; s.curr >= l {
+		if s.curr++; s.curr >= len(s.peers) {
 			s.curr = 0
 		}
 		return s.peers[s.curr].Addr(), nil

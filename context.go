@@ -356,11 +356,13 @@ func (ctx *Context) IsXHR() bool {
 
 func (ctx *Context) IsPatcher() bool {
 	return ctx.Request().Method == http.MethodPatch &&
+		ctx.inputMediaType != nil &&
 		ctx.inputMediaType.PatchKind() == negotiation.PatchKindPatcher
 }
 
 func (ctx *Context) IsMerger() bool {
 	return ctx.Request().Method == http.MethodPatch &&
+		ctx.inputMediaType != nil &&
 		ctx.inputMediaType.PatchKind() == negotiation.PatchKindMerger
 }
 

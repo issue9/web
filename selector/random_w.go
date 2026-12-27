@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2018-2024 caixw
+// SPDX-FileCopyrightText: 2018-2026 caixw
 //
 // SPDX-License-Identifier: MIT
 
@@ -34,7 +34,7 @@ func (s *weightedRandom) Next() (string, error) {
 	case 1:
 		return s.peers[0].Addr(), nil
 	default:
-		weight := rand.IntN(s.sumOfWeight) + 1 // 排除 0
+		weight := rand.N(s.sumOfWeight) + 1 // 排除 0
 		for i, p := range s.peers {
 			weight -= s.weights[i]
 			if weight <= 0 {
@@ -57,6 +57,10 @@ func (s *weightedRandom) Update(peers ...Peer) {
 		if !ok {
 			panic("p 必须实现 WeightedPeer 接口")
 		}
+		if wp.Weight() <= 0 {
+			panic("WeightedPeer.Weight 返回值必须大于零")
+		}
+
 		s.sumOfWeight += wp.Weight()
 		s.peers = append(s.peers, wp)
 		s.weights = append(s.weights, wp.Weight())

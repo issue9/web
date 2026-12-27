@@ -211,7 +211,7 @@ func schemaFromMap(d *Document, t reflect.Type, isRoot bool, rootName string, s 
 
 	if d != nil {
 		if _, found := d.components.schemas[typeName]; found { // 已经存在于 components
-			s.Items.Ref = &Ref{Ref: typeName}
+			s.AdditionalProperties.Ref = &Ref{Ref: typeName}
 			return
 		}
 	}
@@ -219,7 +219,7 @@ func schemaFromMap(d *Document, t reflect.Type, isRoot bool, rootName string, s 
 	if isRoot {
 		rootName = typeName // isRoot == true 时，rootName 必然为空
 	} else if typeName == rootName { // 在字段中引用了根对象
-		s.Items.Ref = &Ref{Ref: typeName}
+		s.AdditionalProperties.Ref = &Ref{Ref: typeName}
 		return
 	}
 

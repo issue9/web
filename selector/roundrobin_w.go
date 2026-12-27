@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2018-2024 caixw
+// SPDX-FileCopyrightText: 2018-2026 caixw
 //
 // SPDX-License-Identifier: MIT
 
@@ -26,8 +26,8 @@ func (s *weightedRoundRobin) Next() (string, error) {
 	var total int
 	best := -1 // 最佳节点的索引
 
-	s.mux.RLock()
-	defer s.mux.RUnlock()
+	s.mux.Lock()
+	defer s.mux.Unlock()
 
 	switch len(s.peers) {
 	case 0:

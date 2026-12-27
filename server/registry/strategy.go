@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2018-2024 caixw
+// SPDX-FileCopyrightText: 2018-2026 caixw
 //
 // SPDX-License-Identifier: MIT
 
@@ -20,33 +20,29 @@ func NewStrategy(sel func() selector.Updateable, p func() selector.Peer) *Strate
 }
 
 func NewRandomStrategy() *Strategy {
-	return NewStrategy(func() selector.Updateable {
-		return selector.NewRandom(false, 10)
-	}, func() selector.Peer {
-		return selector.NewPeer("")
-	})
+	return NewStrategy(
+		func() selector.Updateable { return selector.NewRandom(false, 10) },
+		func() selector.Peer { return selector.NewPeer("") },
+	)
 }
 
 func NewWeightedRandomStrategy() *Strategy {
-	return NewStrategy(func() selector.Updateable {
-		return selector.NewRandom(true, 10)
-	}, func() selector.Peer {
-		return selector.NewWeightedPeer("", 0)
-	})
+	return NewStrategy(
+		func() selector.Updateable { return selector.NewRandom(true, 10) },
+		func() selector.Peer { return selector.NewWeightedPeer("", 0) },
+	)
 }
 
 func NewRoundRobinStrategy() *Strategy {
-	return NewStrategy(func() selector.Updateable {
-		return selector.NewRoundRobin(false, 10)
-	}, func() selector.Peer {
-		return selector.NewPeer("")
-	})
+	return NewStrategy(
+		func() selector.Updateable { return selector.NewRoundRobin(false, 10) },
+		func() selector.Peer { return selector.NewPeer("") },
+	)
 }
 
 func NewWeightedRoundRobinStrategy() *Strategy {
-	return NewStrategy(func() selector.Updateable {
-		return selector.NewRoundRobin(true, 10)
-	}, func() selector.Peer {
-		return selector.NewWeightedPeer("", 0)
-	})
+	return NewStrategy(
+		func() selector.Updateable { return selector.NewRoundRobin(true, 10) },
+		func() selector.Peer { return selector.NewWeightedPeer("", 0) },
+	)
 }

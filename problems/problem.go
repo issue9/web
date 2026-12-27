@@ -84,6 +84,7 @@ func (ps *Problems[T]) New() *Problem[T] {
 // Init 初始化 p
 func (ps *Problems[T]) Init(p *Problem[T], id ID, printer *localeutil.Printer) *Problem[T] {
 	item := ps.Get(id)
+	p.ps = ps
 	p.Type = item.Type
 	p.Title = item.Title.LocaleString(printer)
 	p.Status = item.Status
@@ -105,7 +106,8 @@ func (p *Problem[T]) Apply(ctx T) {
 func (ps *Problems[T]) Free(p *Problem[T]) {
 	if len(p.Params) < 30 && !p.isFree {
 		p.isFree = true
-		p.ps.problemPool.Put(p)
+		p.ps = nil
+		ps.problemPool.Put(p)
 	}
 }
 
