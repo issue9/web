@@ -15,8 +15,10 @@ import (
 // Load 加载本地化内容到 b
 func Load(s config.Serializers, b *catalog.Builder, glob string, fsys ...fs.FS) error {
 	search := func(p string) serialize.UnmarshalFunc {
-		ss, _ := s.GetByFilename(p)
-		return ss.Unmarshal
+		if ss, found := s.GetByFilename(p); found && ss != nil {
+			return ss.Unmarshal
+		}
+		return nil
 	}
 	langs, err := serialize.LoadFSGlob(search, glob, fsys...)
 	if err != nil {

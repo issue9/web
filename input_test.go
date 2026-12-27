@@ -290,6 +290,16 @@ func TestContext_Unmarshal(t *testing.T) {
 	obj = &object{}
 	a.NotError(ctx.Unmarshal(obj))
 	a.Equal(obj.Name, "").Equal(obj.Age, 0)
+
+	// chunked 编码的空提交：ContentLength == -1 且 Body 无内容
+	r = httptest.NewRequest(http.MethodPost, "/path", http.NoBody)
+	r.ContentLength = -1
+	r.Header.Set(header.ContentType, header.JSON)
+	w = httptest.NewRecorder()
+	ctx = srv.NewContext(w, r, types.NewRoute())
+	obj = &object{}
+	a.NotError(ctx.Unmarshal(obj))
+	a.Equal(obj.Name, "").Equal(obj.Age, 0)
 }
 
 func TestContext_Read(t *testing.T) {

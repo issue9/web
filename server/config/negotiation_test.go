@@ -13,6 +13,8 @@ import (
 
 	"github.com/issue9/assert/v6"
 	"github.com/issue9/filter"
+	"github.com/issue9/mux/v10/header"
+	"golang.org/x/text/language"
 
 	"github.com/issue9/web"
 	"github.com/issue9/web/locales"
@@ -101,6 +103,30 @@ func TestConfigOf_sanitizeMediaTypes_validation(t *testing.T) {
 		{Target: "json", Name: "application/query", Method: "QUERY"},
 	})
 	a.Empty(e).NotNil(conf.negotiation)
+}
+
+// 即使没有配置压缩与媒体类型，也应生成携带配置目录和语言的 negotiation，
+// 否则 server.WithNegotiation(nil) 会回退到默认配置，绕过 FileSerializers/configDir 与语言设置。
+func TestConfigOf_buildNegotiation_empty(t *testing.T) {
+	a := assert.New(t, false)
+
+	conf := &configOf[empty]{
+		dir:             "./testdata",
+		languageTag:     language.MustParse("zh-Hant"),
+		FileSerializers: []string{"yaml"},
+	}
+	e, f := buildFilter()
+	conf.buildConfig(f)
+	conf.buildNegotiation(f)
+	a.False(f.HasError()).Empty(e)
+	a.NotNil(conf.negotiation)
+
+	a.Equal(conf.negotiation.Language(), language.MustParse("zh-Hant")).
+		Same(conf.negotiation.Config(), conf.config)
+
+	// 未配置媒体类型时仍应有一个默认的 JSON 类型
+	mt, _, err := conf.negotiation.ContentType(header.JSON, "")
+	a.NotError(err).NotNil(mt).Equal(mt.Name(), header.JSON)
 }
 
 func TestConfigOf_buildNegotiation_allErrors(t *testing.T) {

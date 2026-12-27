@@ -149,7 +149,7 @@ func (c *Client) Do[R any, E any](ctx context.Context, method, path string, body
 // R 表示正常解析之后返回的类型，该值不能为指针类型；
 // E 表示出错时返回的 Problem.Extensions 的类型，大部分情况该值为 any 即可；
 func (c *Client) ParseResponse[R any, E any](rsp *http.Response) (r *R, p *Problem[E], err error) {
-	if rsp.Body == nil || rsp.ContentLength == 0 {
+	if rsp.Body == nil || rsp.ContentLength <= 0 {
 		if problems.IsProblem(rsp.StatusCode) {
 			return nil, &Problem[E]{Status: rsp.StatusCode}, nil
 		}

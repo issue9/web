@@ -22,6 +22,12 @@ func TestParseWithParam(t *testing.T) {
 	v, p = ParseWithParam("application/xml;charset=utf-8", "charset")
 	a.Equal(v, "application/xml").Equal(p, "utf-8")
 
+	v, p = ParseWithParam("application/xml ;charset=utf-8", "charset")
+	a.Equal(v, "application/xml").Equal(p, "utf-8")
+
+	v, p = ParseWithParam("application/xml ;charset= utf-8 ", "charset")
+	a.Equal(v, "application/xml").Equal(p, "utf-8")
+
 	v, p = ParseWithParam("application/xml;charset=utf-8", "")
 	a.Equal(v, "application/xml").Equal(p, "")
 

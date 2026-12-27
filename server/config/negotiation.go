@@ -9,10 +9,12 @@ import (
 	"strconv"
 
 	"github.com/issue9/filter"
+	"github.com/issue9/mux/v10/header"
 
 	"github.com/issue9/web"
 	"github.com/issue9/web/locales"
 	"github.com/issue9/web/negotiation"
+	"github.com/issue9/web/negotiation/codecs"
 )
 
 type compressConfig struct {
@@ -72,10 +74,6 @@ type mediaTypeConfig struct {
 }
 
 func (conf *configOf[T]) buildNegotiation(f *filter.Filter) {
-	if len(conf.Compressors) == 0 && len(conf.MediaTypes) == 0 {
-		return
-	}
-
 	c := web.NewNegotiation(conf.languageTag, conf.config)
 
 	for index, e := range conf.Compressors {
@@ -87,6 +85,13 @@ func (conf *configOf[T]) buildNegotiation(f *filter.Filter) {
 	}
 
 	conf.sanitizeMediaTypes(c, f)
+
+	// 未配置任何媒体类型时，补一个默认的 JSON 类型，与 server.WithNegotiation(nil) 的默认行为一致；
+	// 同时保留配置文件指定的 language/config，避免回退到默认配置绕过 FileSerializers/configDir/Language。
+	if len(conf.MediaTypes) == 0 {
+		mt := codecs.NewMediaType(codecs.NewJSON[*web.Context](), header.JSON, "application/problem+json", "", negotiation.PatchKindNone)
+		c.AddMediaType(mt)
+	}
 }
 
 func (conf *configOf[T]) sanitizeMediaTypes(c *web.Negotiation, f *filter.Filter) {

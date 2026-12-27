@@ -31,4 +31,8 @@ func TestSanitizeOptions(t *testing.T) {
 		WithNegotiation(web.NewNegotiation(language.MustParse("zh-Hant"), nil)),
 	)
 	a.NotError(err).NotNil(o).Equal(o.negotiation.Language(), language.MustParse("zh-Hant"))
+
+	a.PanicString(func() {
+		sanitizeOptions(WithLogs(nil))
+	}, "参数 h 不能为 nil")
 }

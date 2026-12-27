@@ -378,7 +378,7 @@ func (ctx *Context) RequestBody() io.Reader { return ctx.requestBody }
 
 // Unmarshal 将提交的内容解码到 v
 func (ctx *Context) Unmarshal(v any) error {
-	if ctx.Request().ContentLength == 0 {
+	if ctx.Request().ContentLength <= 0 {
 		return nil
 	}
 

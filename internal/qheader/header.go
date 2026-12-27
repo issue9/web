@@ -36,11 +36,11 @@ func ParseWithParam(header, param string) (mt, paramValue string) {
 
 		name, val, _ := strings.Cut(item, "=")
 		if strings.ToLower(strings.TrimSpace(name)) == param {
-			return t, strings.ToLower(strings.TrimFunc(val, func(r rune) bool { return unicode.IsSpace(r) || r == '"' }))
+			return strings.TrimSpace(t), strings.ToLower(strings.TrimFunc(val, func(r rune) bool { return unicode.IsSpace(r) || r == '"' }))
 		}
 	}
 
-	return t, ""
+	return strings.TrimSpace(t), ""
 }
 
 // CharsetIsNop 指定的编码是否不需要任何额外操作

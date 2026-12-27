@@ -49,4 +49,16 @@ func TestLoad(t *testing.T) {
 	a.Equal(p2.Sprintf("k3", 1, 1), "1-壹")
 	a.Equal(p2.Sprintf("k3", 1, 2), "2-壹")
 	a.Equal(p2.Sprintf("k3", 2, 2), "2-贰")
+
+	// 未注册的扩展名应返回错误，而不是对 nil 的 Unmarshal 方法值调用导致 panic。
+	t.Run("未注册扩展名", func(t *testing.T) {
+		a := a.New(t)
+		s := make(config.Serializers)
+		s.Add(config.YAML(), ".yaml")
+
+		b := catalog.NewBuilder()
+		a.NotPanic(func() {
+			a.Error(Load(s, b, "*.xml", os.DirFS("./testdata")))
+		})
+	})
 }

@@ -44,8 +44,11 @@ func WithCache(c cache.Driver) Option { return func(o *options) { o.cache = c } 
 
 // WithLogs 指定日志系统
 //
-// 如果此值为空则初始化一个空的日志系统，不会输出任何信息。
+// 如果未指定则初始化一个空的日志系统，不会输出任何信息。
 func WithLogs(h logs.Handler, opt ...logs.Option) Option {
+	if h == nil {
+		panic("参数 h 不能为 nil")
+	}
 	return func(o *options) { o.logs = logs.New(h, opt...) }
 }
 
