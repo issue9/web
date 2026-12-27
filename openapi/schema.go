@@ -272,11 +272,15 @@ func schemaFromObjectType(d *Document, t reflect.Type, parents []reflect.Type, s
 
 	s.Type = TypeObject
 	s.Properties = make(map[string]*Schema, t.NumField())
-	schemaFromFields(d, t, parents, s)
+	schemaFromFields(d, t, parents, nil, s)
 }
 
 // 将结构体 t 的字段写入 s.Properties，匿名结构体的字段也将直接写入 s，不影响 s.Ref。
-func schemaFromFields(d *Document, t reflect.Type, parents []reflect.Type, s *Schema) {
+//
+// embeds 当前正在展开的匿名结构体，防止匿名字段循环嵌套，比如 type T struct { *T }。
+func schemaFromFields(d *Document, t reflect.Type, parents, embeds []reflect.Type, s *Schema) {
+	embeds = append(slices.Clip(embeds), t)
+
 	for f := range t.Fields() {
 		if f.Anonymous {
 			ft := f.Type
@@ -285,7 +289,9 @@ func schemaFromFields(d *Document, t reflect.Type, parents []reflect.Type, s *Sc
 			}
 
 			if ft.Kind() == reflect.Struct && ft != timeType && !f.Type.Implements(openAPISchemaType) {
-				schemaFromFields(d, ft, parents, s)
+				if !slices.Contains(embeds, ft) {
+					schemaFromFields(d, ft, parents, embeds, s)
+				}
 			} else {
 				schemaFromType(d, f.Type, parents, s)
 			}

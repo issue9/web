@@ -77,6 +77,31 @@ type schemaLeaf struct{ Name string }
 
 type schemaTree map[string]*schemaTree
 
+type schemaEmbedSelf struct {
+	*schemaEmbedSelf
+	X int
+}
+
+type schemaEmbedA struct {
+	*schemaEmbedB
+	A int
+}
+
+type schemaEmbedB struct {
+	*schemaEmbedA
+	B int
+}
+
+type schemaEmbedLeft struct {
+	schemaBase
+	L int
+}
+
+type schemaEmbedRight struct {
+	schemaBase
+	R int
+}
+
 func TestOfSchema(t *testing.T) {
 	a := assert.New(t, false)
 
@@ -245,6 +270,17 @@ func TestDocument_newSchema_ref(t *testing.T) {
 	s := d.newSchema(schemaNode{})
 	a.Equal(s.Ref.Ref, prefix+"schemaNode").
 		Equal(keys(s), []string{"children", "id", "name", "parent"})
+
+	// 匿名字段循环嵌套
+	a.Equal(keys(d.newSchema(schemaEmbedSelf{})), []string{"X"}).
+		Equal(keys(d.newSchema(schemaEmbedA{})), []string{"A", "B"}).
+		Equal(keys(d.newSchema(schemaEmbedB{})), []string{"A", "B"})
+
+	// 不同的匿名字段包含相同的匿名字段，不属于循环嵌套
+	a.Equal(keys(d.newSchema(struct {
+		schemaEmbedLeft
+		schemaEmbedRight
+	}{})), []string{"L", "R", "id"})
 
 	// 元素为自身的 map
 	s = d.newSchema(schemaTree{})
