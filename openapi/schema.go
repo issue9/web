@@ -6,6 +6,7 @@ package openapi
 
 import (
 	"reflect"
+	"slices"
 	"strings"
 	"time"
 
@@ -159,7 +160,7 @@ func newSchema(d *Document, v any, title, desc web.LocaleStringer) *Schema {
 	if !rv.IsZero() {
 		s.Default = v
 	}
-	schemaFromType(d, rv.Type(), true, "", s)
+	schemaFromType(d, rv.Type(), nil, s)
 
 	return s
 }
@@ -167,9 +168,8 @@ func newSchema(d *Document, v any, title, desc web.LocaleStringer) *Schema {
 var timeType = reflect.TypeFor[time.Time]()
 
 // d 仅用于查找其关联的 components/schemas 中是否存在相同名称的对象，如果存在则直接生成引用对象。
-// isRoot 表示是否从根元素而来，此为 true 时，rootName 必须为空。
-// rootName 根结构体的名称，主要是为了解决子元素又引用了根元素的类型引起的循环引用。
-func schemaFromType(d *Document, t reflect.Type, isRoot bool, rootName string, s *Schema) {
+// parents 从根元素到当前元素所经过的命名类型，主要是为了解决子元素又引用了上级元素的类型引起的循环引用。
+func schemaFromType(d *Document, t reflect.Type, parents []reflect.Type, s *Schema) {
 	if t.Implements(openAPISchemaType) {
 		if t.Kind() == reflect.Pointer { // 值类型的指针符合 t.Implements，但是无法使用 reflect.New(t).Elem 获得一个有效的值。
 			t = t.Elem()
@@ -180,6 +180,15 @@ func schemaFromType(d *Document, t reflect.Type, isRoot bool, rootName string, s
 
 	for t.Kind() == reflect.Pointer {
 		t = t.Elem()
+	}
+
+	// 循环引用只保留引用信息。数组和 map 只需处理元素为其自身的情况，比如 type T []T，其它情况会在结构体处终止。
+	if l := len(parents); l > 0 && (parents[l-1] == t || (t.Kind() == reflect.Struct && slices.Contains(parents, t))) {
+		s.Ref = &Ref{Ref: getTypeName(t)}
+		return
+	}
+	if t.Name() != "" {
+		parents = append(slices.Clip(parents), t)
 	}
 
 	switch t.Kind() {
@@ -195,15 +204,15 @@ func schemaFromType(d *Document, t reflect.Type, isRoot bool, rootName string, s
 		s.Type = TypeInteger
 		s.Minimum = 0
 	case reflect.Array, reflect.Slice:
-		schemaFromSlice(d, t, isRoot, rootName, s)
+		schemaFromSlice(d, t, parents, s)
 	case reflect.Map:
-		schemaFromMap(d, t, isRoot, rootName, s)
+		schemaFromMap(d, t, parents, s)
 	case reflect.Struct:
-		schemaFromObjectType(d, t, isRoot, rootName, s)
+		schemaFromObjectType(d, t, parents, s)
 	}
 }
 
-func schemaFromMap(d *Document, t reflect.Type, isRoot bool, rootName string, s *Schema) {
+func schemaFromMap(d *Document, t reflect.Type, parents []reflect.Type, s *Schema) {
 	s.Type = TypeObject
 	s.AdditionalProperties = &Schema{}
 
@@ -216,17 +225,10 @@ func schemaFromMap(d *Document, t reflect.Type, isRoot bool, rootName string, s 
 		}
 	}
 
-	if isRoot {
-		rootName = typeName // isRoot == true 时，rootName 必然为空
-	} else if typeName == rootName { // 在字段中引用了根对象
-		s.AdditionalProperties.Ref = &Ref{Ref: typeName}
-		return
-	}
-
-	schemaFromType(d, t.Elem(), false, rootName, s.AdditionalProperties)
+	schemaFromType(d, t.Elem(), parents, s.AdditionalProperties)
 }
 
-func schemaFromSlice(d *Document, t reflect.Type, isRoot bool, rootName string, s *Schema) {
+func schemaFromSlice(d *Document, t reflect.Type, parents []reflect.Type, s *Schema) {
 	s.Type = TypeArray
 	s.Items = &Schema{}
 
@@ -239,13 +241,6 @@ func schemaFromSlice(d *Document, t reflect.Type, isRoot bool, rootName string, 
 		}
 	}
 
-	if isRoot {
-		rootName = typeName // isRoot == true 时，rootName 必然为空
-	} else if typeName == rootName { // 在字段中引用了根对象
-		s.Items.Ref = &Ref{Ref: typeName}
-		return
-	}
-
 	if s.XML != nil {
 		if index := strings.IndexByte(s.XML.Name, '>'); index > 0 {
 			s.Items.XML = &XML{Name: s.XML.Name[index+1:]}
@@ -254,38 +249,46 @@ func schemaFromSlice(d *Document, t reflect.Type, isRoot bool, rootName string, 
 		}
 	}
 
-	schemaFromType(d, t.Elem(), false, rootName, s.Items)
+	schemaFromType(d, t.Elem(), parents, s.Items)
 }
 
-func schemaFromObjectType(d *Document, t reflect.Type, isRoot bool, rootName string, s *Schema) {
+func schemaFromObjectType(d *Document, t reflect.Type, parents []reflect.Type, s *Schema) {
 	if t == timeType { // 对时间作特殊处理
 		s.Type = TypeString
 		s.Format = FormatDateTime
 		return
 	}
 
-	typeName := getTypeName(t)
+	if t.Name() != "" { // 未命名的结构体没有可供引用的名称，只能直接展开。
+		typeName := getTypeName(t)
+		s.Ref = &Ref{Ref: typeName}
 
-	if d != nil {
-		if _, found := d.components.schemas[typeName]; found { // 已经存在于 components
-			s.Ref = &Ref{Ref: typeName}
-			return
+		if d != nil {
+			if _, found := d.components.schemas[typeName]; found { // 已经存在于 components
+				return
+			}
 		}
-	}
-
-	s.Ref = &Ref{Ref: typeName}
-	if isRoot {
-		rootName = typeName // isRoot == true 时，rootName 必然为空
-	} else if typeName == rootName { // 在字段中引用了根对象
-		return
 	}
 
 	s.Type = TypeObject
 	s.Properties = make(map[string]*Schema, t.NumField())
+	schemaFromFields(d, t, parents, s)
+}
 
+// 将结构体 t 的字段写入 s.Properties，匿名结构体的字段也将直接写入 s，不影响 s.Ref。
+func schemaFromFields(d *Document, t reflect.Type, parents []reflect.Type, s *Schema) {
 	for f := range t.Fields() {
 		if f.Anonymous {
-			schemaFromType(d, f.Type, isRoot, rootName, s)
+			ft := f.Type
+			if ft.Kind() == reflect.Pointer {
+				ft = ft.Elem()
+			}
+
+			if ft.Kind() == reflect.Struct && ft != timeType && !f.Type.Implements(openAPISchemaType) {
+				schemaFromFields(d, ft, parents, s)
+			} else {
+				schemaFromType(d, f.Type, parents, s)
+			}
 			continue
 		}
 
@@ -341,8 +344,8 @@ func schemaFromObjectType(d *Document, t reflect.Type, isRoot bool, rootName str
 			Description: itemDesc,
 			XML:         xml,
 		}
-		schemaFromType(d, f.Type, false, rootName, item)
-		if item.Type == "" {
+		schemaFromType(d, f.Type, parents, item)
+		if item.Type == "" && item.Ref == nil {
 			continue
 		}
 

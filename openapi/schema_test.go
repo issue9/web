@@ -5,6 +5,8 @@
 package openapi
 
 import (
+	"maps"
+	"slices"
 	"testing"
 	"time"
 
@@ -47,6 +49,33 @@ type schemaObject3 struct {
 func (*schemaObject3) OpenAPISchema(s *Schema) {
 	s.Type = TypeString
 }
+
+type schemaNode struct {
+	schemaBase
+	Name     string       `json:"name"`
+	Parent   *schemaNode  `json:"parent"`
+	Children []schemaNode `json:"children"`
+}
+
+type schemaBase struct {
+	ID int `json:"id"`
+}
+
+type schemaPage struct {
+	Count int `json:"count"`
+	*schemaBase
+	Nodes  schemaNodes           `json:"nodes"`
+	Map    map[string]schemaLeaf `json:"map"`
+	Inline struct {
+		X int `json:"x"`
+	} `json:"inline"`
+}
+
+type schemaNodes []schemaNode
+
+type schemaLeaf struct{ Name string }
+
+type schemaTree map[string]*schemaTree
 
 func TestOfSchema(t *testing.T) {
 	a := assert.New(t, false)
@@ -170,6 +199,56 @@ func TestDocument_newSchema(t *testing.T) {
 	// Map 中包含对 map 元素的引用
 	s = d.newSchema(map[string]*object{"a": &object{}})
 	a.Equal(s.Type, TypeObject)
+}
+
+func TestDocument_newSchema_ref(t *testing.T) {
+	const prefix = "github.com.issue9.web.openapi."
+
+	a := assert.New(t, false)
+	keys := func(s *Schema) []string { return slices.Sorted(maps.Keys(s.Properties)) }
+
+	// 不同类型的根元素，都应该将相关的类型写入 components
+	for _, v := range []any{
+		schemaPage{}, &schemaPage{}, []schemaPage{}, []*schemaPage{}, map[string]schemaPage{}, map[string]*schemaPage{},
+	} {
+		d := New(newServer(a), web.Phrase("desc"))
+		d.newSchema(v).addToComponents(d.components)
+
+		schemas := d.components.schemas
+		a.Equal(slices.Sorted(maps.Keys(schemas)), []string{prefix + "schemaLeaf", prefix + "schemaNode", prefix + "schemaPage"})
+
+		page := schemas[prefix+"schemaPage"]
+		a.Equal(keys(page), []string{"count", "id", "inline", "map", "nodes"}).
+			Equal(page.Properties["nodes"].Items.Ref.Ref, prefix+"schemaNode").
+			Equal(page.Properties["map"].AdditionalProperties.Ref.Ref, prefix+"schemaLeaf").
+			Nil(page.Properties["inline"].Ref).
+			Equal(keys(page.Properties["inline"]), []string{"x"})
+
+		node := schemas[prefix+"schemaNode"]
+		a.Equal(keys(node), []string{"children", "id", "name", "parent"}).
+			Equal(node.Properties["parent"].Ref.Ref, prefix+"schemaNode").
+			Equal(node.Properties["children"].Items.Ref.Ref, prefix+"schemaNode")
+
+		// 字段的类型已经存在于 components
+		s := d.newSchema(struct {
+			Leaf schemaLeaf `json:"leaf"`
+			schemaBase
+		}{})
+		a.Nil(s.Ref).
+			Equal(keys(s), []string{"id", "leaf"}).
+			Equal(s.Properties["leaf"].Ref.Ref, prefix+"schemaLeaf")
+	}
+
+	// 匿名字段的类型已经存在于 components
+	d := New(newServer(a), web.Phrase("desc"))
+	d.newSchema(schemaBase{}).addToComponents(d.components)
+	s := d.newSchema(schemaNode{})
+	a.Equal(s.Ref.Ref, prefix+"schemaNode").
+		Equal(keys(s), []string{"children", "id", "name", "parent"})
+
+	// 元素为自身的 map
+	s = d.newSchema(schemaTree{})
+	a.Equal(s.Type, TypeObject).NotNil(s.AdditionalProperties.Ref)
 }
 
 func TestSchema_isBasicType(t *testing.T) {
