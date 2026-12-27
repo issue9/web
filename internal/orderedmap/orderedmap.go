@@ -96,18 +96,23 @@ func (m *OrderedMap[V]) MarshalJSON() ([]byte, error) {
 
 func (m *OrderedMap[V]) MarshalYAML() (any, error) {
 	if m == nil || m.items == nil {
-		return "null", nil
+		return nil, nil
 	}
 
-	w := errwrap.NewBytesBuffer()
+	node := &yaml.Node{Kind: yaml.MappingNode}
 	for _, key := range m.ordered {
-		w.WString(key).WByte(':')
-		bs, err := yaml.Marshal(m.items[key])
-		if err != nil {
+		keyNode := &yaml.Node{}
+		if err := keyNode.Encode(key); err != nil {
 			return nil, err
 		}
-		w.WBytes(bs)
+
+		valueNode := &yaml.Node{}
+		if err := valueNode.Encode(m.items[key]); err != nil {
+			return nil, err
+		}
+
+		node.Content = append(node.Content, keyNode, valueNode)
 	}
 
-	return w.Writer.Bytes(), nil
+	return node, nil
 }
