@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2024-2025 caixw
+// SPDX-FileCopyrightText: 2024-2026 caixw
 //
 // SPDX-License-Identifier: MIT
 
@@ -97,6 +97,10 @@ func (s *Schema) addToComponents(c *components) {
 
 	if s.Items != nil {
 		s.Items.addToComponents(c)
+	}
+
+	if s.AdditionalProperties != nil {
+		s.AdditionalProperties.addToComponents(c)
 	}
 
 	for _, item := range s.Properties {

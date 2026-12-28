@@ -184,7 +184,7 @@ func (o *Operation) queryObject(v reflect.Value, f func(*Parameter)) *Operation 
 		if !vt.IsZero() {
 			p.Schema.Default = vt.Interface()
 		}
-		schemaFromType(nil, ft.Type, true, "", p.Schema)
+		schemaFromType(nil, ft.Type, nil, p.Schema)
 		if !p.Schema.isBasicType() {
 			panic("不支持复杂类型")
 		}
