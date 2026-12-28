@@ -5,6 +5,7 @@
 package config
 
 import (
+	"errors"
 	"io/fs"
 	"testing"
 
@@ -40,7 +41,7 @@ func TestLoadConfigOf(t *testing.T) {
 	conf, err := loadConfig[empty](configDir, "invalid-web.xml", false)
 	a.Error(err).Nil(conf)
 	merr := filter.Map{"o.http.acme.domains": []web.LocaleStringer{locales.CanNotBeEmpty}}
-	a.Equal(err, web.NewError("file %[1]s has following errors:\n%[2]s", "invalid-web.xml", merr))
+	a.Equal(err, errors.Join(web.NewError("file %[1]s has following errors:\n%[2]s", "invalid-web.xml", merr)))
 
 	conf, err = loadConfig[empty]("./testdata/not-exists", "web.yaml", false)
 	a.ErrorIs(err, fs.ErrNotExist).Nil(conf)

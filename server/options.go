@@ -45,6 +45,8 @@ func WithCache(c cache.Driver) Option { return func(o *options) { o.cache = c } 
 // WithLogs 指定日志系统
 //
 // 如果未指定则初始化一个空的日志系统，不会输出任何信息。
+//
+// 创建的日志对象会由 Server 统一关闭。
 func WithLogs(h logs.Handler, opt ...logs.Option) Option {
 	if h == nil {
 		panic("参数 h 不能为 nil")
@@ -81,6 +83,8 @@ func WithRoutersOptions(ro ...web.RouterOption) Option {
 // WithNegotiation 指定编码方式
 //
 // 如果为空，则仅支持 JSON 编码，不支持压缩方式。
+//
+// NOTE: [web.Negotiation.Config] 需要用户自行关闭。
 func WithNegotiation(n *web.Negotiation) Option { return func(o *options) { o.negotiation = n } }
 
 // WithPlugin 指定对 [web.Server] 进行初始化的插件

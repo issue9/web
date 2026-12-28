@@ -166,7 +166,10 @@ func load[T comparable](configDir, filename string) (
 			return nil, nil, nil, nil, user, web.NewStackError(err)
 		}
 
-		opts = []server.Option{server.WithNegotiation(web.NewNegotiation(tag, conf))}
+		opts = []server.Option{
+			server.WithNegotiation(web.NewNegotiation(tag, conf)),
+			server.WithPlugin(web.PluginFunc(func(s *web.Server) { s.OnClose(conf.Close) })),
+		}
 	} else {
 		conf, err := loadConfig[T](configDir, filename, false)
 		if err != nil {
@@ -174,6 +177,7 @@ func load[T comparable](configDir, filename string) (
 		}
 
 		opts = []server.Option{
+			server.WithPlugin(web.PluginFunc(func(s *web.Server) { s.OnClose(conf.close) })), // 放在第一个
 			server.WithLocation(conf.location),
 			server.WithCache(conf.cache),
 			server.WithStartup(web.NewHTTPServerStartup(conf.HTTP.httpServer)),
@@ -360,7 +364,10 @@ func (conf *configOf[T]) buildTimezone(f *filter.Filter) {
 //
 // 此函数以只校验模式运行，不会创建日志文件、目录或打开系统日志等有副作用的操作。
 func CheckConfigSyntax(configDir, filename string) error {
-	_, err := loadConfig[any](configDir, filename, true)
+	conf, err := loadConfig[any](configDir, filename, true)
+	if conf != nil {
+		return conf.close()
+	}
 	return err
 }
 

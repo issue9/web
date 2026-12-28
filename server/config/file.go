@@ -5,6 +5,7 @@
 package config
 
 import (
+	"errors"
 	"strconv"
 
 	"github.com/issue9/config"
@@ -16,6 +17,15 @@ import (
 type fileSerializer struct {
 	exts []string // 支持的扩展名
 	s    config.Serializer
+}
+
+// 在加载配置文件出错或是仅检测语法的情况下，需要在使用完之后关闭事个 config
+func (conf *configOf[T]) close() (err error) {
+	if conf.config != nil {
+		err = conf.config.Close()
+		conf.config = nil
+	}
+	return
 }
 
 func (conf *configOf[T]) buildConfig(f *filter.Filter) {
@@ -42,18 +52,22 @@ func (conf *configOf[T]) buildConfig(f *filter.Filter) {
 }
 
 func loadConfig[T comparable](configDir, filename string, syntaxOnly bool) (*configOf[T], error) {
-	c, err := config.BuildDir(buildSerializerFromFactory(), configDir)
+	tempConf, err := config.BuildDir(buildSerializerFromFactory(), configDir)
 	if err != nil {
 		return nil, err
 	}
 
+	// tempConf 是个临时的对象，仅用于读取 filename，需要及时关闭。
+	defer tempConf.Close()
+
 	conf := &configOf[T]{dir: configDir, syntaxOnly: syntaxOnly}
-	if err := c.Load(filename, conf); err != nil {
+	if err := tempConf.Load(filename, conf); err != nil {
 		return nil, err
 	}
 
 	if f := conf.filter(); f != nil {
-		return nil, web.NewError("file %[1]s has following errors:\n%[2]s", filename, f)
+		err := conf.close()
+		return nil, errors.Join(web.NewError("file %[1]s has following errors:\n%[2]s", filename, f), err)
 	}
 	return conf, nil
 }
