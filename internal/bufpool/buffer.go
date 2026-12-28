@@ -5,7 +5,10 @@
 // Package bufpool 池化的 []byte 管理
 package bufpool
 
-import "sync"
+import (
+	"encoding"
+	"sync"
+)
 
 var bufferPool = &sync.Pool{New: func() any {
 	return &Buffer{b: make([]byte, 0, 1<<8)}
@@ -32,3 +35,8 @@ func (b *Buffer) String() string { return string(b.b) }
 func (b *Buffer) AppendBytes(bs ...byte) { b.b = append(b.b, bs...) }
 
 func (b *Buffer) AppendString(s string) { b.b = append(b.b, s...) }
+
+func (b *Buffer) AppendTextAppender(ta encoding.TextAppender) (err error) {
+	b.b, err = ta.AppendText(b.b)
+	return err
+}
