@@ -5,6 +5,8 @@
 package server
 
 import (
+	"maps"
+
 	"github.com/issue9/web"
 	"github.com/issue9/web/locales"
 	"github.com/issue9/web/server/registry"
@@ -37,7 +39,9 @@ func NewGateway(id string, reg registry.Registry, mapper map[string]web.RouterMa
 	opt.startup = gs
 	gateway := opt.newServer(id)
 
-	for name, match := range mapper {
+	keys := maps.Keys(mapper) // TODO(go1.28): 改为标准库中的有序库
+	for name := range keys {
+		match := mapper[name]
 		proxy := gs.registry.ReverseProxy(name, gateway)
 		gateway.Routers().New(name, match).Any("{path}", func(ctx *web.Context) web.Responser {
 			proxy.ServeHTTP(ctx, ctx.Request())

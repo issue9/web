@@ -70,6 +70,8 @@ func (nego *Negotiation[T]) Config() *config.Config { return nego.l.Config() }
 // LoadMessages 从 fsys 中加载符合 glob 的本地化文件
 //
 // 根据 [Server.Config] 处理文件格式，如果文件格式不被支持，将无法加载。
+//
+// NOTE: 此操作不是并发安全的。应该尽量在项目初始化时完成加载数据。
 func (nego *Negotiation[T]) LoadMessages(glob string, fsys ...fs.FS) error {
 	return nego.l.LoadMessages(glob, fsys...)
 }

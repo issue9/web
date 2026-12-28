@@ -39,11 +39,12 @@ type (
 	Source struct {
 		last atomic.Int64 // 最近一次成功发送数据的 UnixNano
 
-		lastID string
-		retry  string
-		buf    chan *bufpool.Buffer
-		exit   chan struct{}
-		done   chan struct{} // connect 退出后关闭，用于唤醒 wait 及阻止继续发送
+		lastID    string
+		lastIDMux sync.RWMutex // 保护 lastID 在 connect 与 LastEventID 之间的读写
+		retry     string
+		buf       chan *bufpool.Buffer
+		exit      chan struct{}
+		done      chan struct{} // connect 退出后关闭，用于唤醒 wait 及阻止继续发送
 
 		closeOnce sync.Once
 	}
@@ -181,9 +182,7 @@ func (s *Source) connect(ctx *web.Context) {
 		case <-s.exit: // 由 Source.Close 触发
 			return
 		case buf := <-s.buf:
-			if s.lastID != "" {
-				s.lastID = ""
-			}
+			s.resetLastEventID()
 
 			if _, err := ctx.Write(buf.Bytes()); err != nil {
 				buf.Free()
@@ -246,7 +245,17 @@ func (e *ServerEvent[T]) Server() *Server[T] { return e.server }
 //
 // 当此值不为空时表示该链接刚从客户端重新连接上。
 // 有新内容发送给客户端之后，该值会被重置为空。
-func (s *Source) LastEventID() string { return s.lastID }
+func (s *Source) LastEventID() string {
+	s.lastIDMux.RLock()
+	defer s.lastIDMux.RUnlock()
+	return s.lastID
+}
+
+func (s *Source) resetLastEventID() {
+	s.lastIDMux.Lock()
+	s.lastID = ""
+	s.lastIDMux.Unlock()
+}
 
 // Sent 发送消息
 //

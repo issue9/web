@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"strconv"
+	"sync"
 	"testing"
 	"time"
 
@@ -139,6 +140,27 @@ func TestSource_SentAfterDone(t *testing.T) {
 
 	src.Close()
 	src.Close() // 幂等，不应 panic
+}
+
+func TestSource_LastEventID(t *testing.T) {
+	s := &Source{lastID: "100"}
+
+	const n = 100
+	var wg sync.WaitGroup
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		for range n {
+			s.resetLastEventID()
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		for range n {
+			_ = s.LastEventID()
+		}
+	}()
+	wg.Wait()
 }
 
 func TestSource_bytes(t *testing.T) {

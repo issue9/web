@@ -198,8 +198,7 @@ func matchPrefix(v, match string) bool {
 // ContentType 从 Content-Type 报头中获取解码和字符集函数
 //
 // h 表示 Content-Type 报头的内容。如果字符集为 utf-8 或是未指定，返回的字符解码为 nil；
-// method 如果为空表示只从 [MediaType.Method] 为空的类型中查找，
-// 如果不为空，除了前者还会从 [MediaType.Method] 与 method 相同的类型中查找；
+// method 如果为空表示匹配所有的请求方法，如果不为空则只匹配 [MediaType.Method] 与 method 相同的项中查找；
 func (nego *Negotiation[T]) ContentType(h, method string) (*MediaType[T], encoding.Encoding, error) {
 	mt, charset := qheader.ParseWithParam(h, "charset")
 

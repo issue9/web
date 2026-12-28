@@ -42,6 +42,7 @@ type app struct {
 	srv     *web.Server
 	srvLock sync.RWMutex
 	exit    chan struct{} // 保证只有在前一个 srv 退出之后才会让 RestartServer 退出
+	done    chan struct{} // Exec 退出时关闭，用于让 Restart 感知 Exec 已不再运行
 
 	restart           atomic.Bool
 	restartServerLock sync.Mutex
@@ -64,6 +65,7 @@ func newApp(shutdown time.Duration, newServer func() (*web.Server, error)) *app 
 		shutdownTimeout: shutdown,
 		newServer:       newServer,
 		exit:            make(chan struct{}, 1),
+		done:            make(chan struct{}),
 	}
 }
 
@@ -82,6 +84,8 @@ func (app *app) setServer(s *web.Server) {
 
 // Exec 运行服务
 func (app *app) Exec() (err error) {
+	defer close(app.done)
+
 	srv, err := app.newServer()
 	if err != nil {
 		return err
@@ -105,19 +109,31 @@ func (app *app) Restart() {
 	app.restartServerLock.Lock()
 	defer app.restartServerLock.Unlock()
 
-	app.restart.Store(true)
+	select {
+	case <-app.done: // Exec 已退出，无需重启
+		return
+	default:
+	}
 
 	old := app.getServer()
+	if old == nil { // Exec 尚未运行，无需重启
+		return
+	}
 
 	srv, err := app.newServer()
 	if err != nil {
 		old.Logs().ERROR().Error(err)
-		return
+		return // 构建失败，保留旧服务，不设置重启标记。
 	}
 	app.setServer(srv)
+	app.restart.Store(true)
 
 	old.Close(app.shutdownTimeout) // 新服务声明成功，尝试关闭旧服务。
-	<-app.exit                     // 等待 server.Serve 退出
+	select {
+	case <-app.exit: // 等待 server.Serve 退出
+	case <-app.done: // Exec 已退出，无需再等待，避免永久阻塞
+		app.restart.Store(false)
+	}
 }
 
 // DaemonConfig 守护进程的一些配置
