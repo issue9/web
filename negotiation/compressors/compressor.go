@@ -142,6 +142,7 @@ func (c *brotliCompressor) Name() string { return "br" }
 func (c *brotliCompressor) NewDecoder(r io.Reader) (io.ReadCloser, error) {
 	rr := brotliReaders.Get().(*brotli.Reader)
 	if err := rr.Reset(r); err != nil {
+		brotliReaders.Put(rr)
 		return nil, err
 	}
 	return wrapDecoder(io.NopCloser(rr), func() { brotliReaders.Put(rr) }), nil
@@ -190,6 +191,7 @@ func (c gzipCompressor) Name() string { return "gzip" }
 func (c gzipCompressor) NewDecoder(r io.Reader) (io.ReadCloser, error) {
 	rr := gzipReaders.Get().(*gzip.Reader)
 	if err := rr.Reset(r); err != nil {
+		gzipReaders.Put(rr)
 		return nil, err
 	}
 	return wrapDecoder(rr, func() { gzipReaders.Put(rr) }), nil

@@ -5,6 +5,8 @@
 package web
 
 import (
+	"bufio"
+	"errors"
 	"io"
 	"net/http"
 	"net/url"
@@ -378,14 +380,24 @@ func (ctx *Context) RequestBody() io.Reader { return ctx.requestBody }
 
 // Unmarshal 将提交的内容解码到 v
 func (ctx *Context) Unmarshal(v any) error {
-	if ctx.Request().ContentLength <= 0 {
+	if ctx.Request().Body == nil || ctx.Request().ContentLength == 0 {
 		return nil
+	}
+
+	// ContentLength == -1 表示长度未知（如 chunked），不能据此跳过解析；
+	// 只有实际没有任何内容时才视为空提交，避免空 body 触发解码器的 EOF 错误。
+	br := bufio.NewReader(ctx.RequestBody())
+	_, err := br.Peek(1)
+	if errors.Is(err, io.EOF) {
+		return nil
+	} else if err != nil {
+		return err
 	}
 
 	if ctx.inputMediaType == nil { // 客户端未指定 content-type，但是又有内容要输出。
 		return NewError("the client miss content-type header")
 	}
-	return ctx.inputMediaType.Unmarshal(ctx.RequestBody(), v)
+	return ctx.inputMediaType.Unmarshal(br, v)
 }
 
 // Read 从客户端读取数据并转换成 v 对象

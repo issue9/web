@@ -98,6 +98,7 @@ func (s *Server) NewContext(w http.ResponseWriter, r *http.Request, route *types
 	warn := func(ls LocaleStringer) { // 根据 id 是否为空返回不同的日志对象
 		if id != "" {
 			s.Logs().WARN().NewRecord().With(s.requestIDKey, id).LocaleString(ls)
+			return
 		}
 		s.Logs().WARN().LocaleString(ls)
 	}

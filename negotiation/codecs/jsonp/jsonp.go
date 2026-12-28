@@ -10,7 +10,6 @@ import (
 	"io"
 	"net/http"
 	"strings"
-	"sync"
 	"unique"
 
 	"github.com/issue9/errwrap"
@@ -25,8 +24,6 @@ var ProblemCallbackUnset = unique.Make("callback-unset")
 
 // ProblemCallbackInvalid 表示查询参数中的回调函数名不合法时的应该返回的 [web.Problem]
 var ProblemCallbackInvalid = unique.Make("callback-invalid")
-
-var once = &sync.Once{}
 
 type jsonp string
 
@@ -91,18 +88,22 @@ func (j jsonp) Unmarshal(r io.Reader, v any) error { return json.UnmarshalRead(r
 
 // Install 安装 JSONP 需要的基本环境
 func Install(s *web.Server) {
-	once.Do(func() {
+	// 按 Server 判断是否已安装，不能用包级 sync.Once，
+	// 否则同一进程内的第二个 Server 会缺少 JSONP 相关的 Problem 定义。
+	if !s.Problems().Exists(ProblemCallbackUnset) {
 		s.Problems().Add("", &problems.Item{
 			ID:     ProblemCallbackUnset,
 			Type:   "callback-unset",
 			Status: http.StatusBadRequest,
 			Title:  web.Phrase("the jsonp callback is unset"),
 		})
+	}
+	if !s.Problems().Exists(ProblemCallbackInvalid) {
 		s.Problems().Add("", &problems.Item{
 			ID:     ProblemCallbackInvalid,
 			Type:   "callback-invalid",
 			Status: http.StatusBadRequest,
 			Title:  web.Phrase("the jsonp callback is invalid"),
 		})
-	})
+	}
 }

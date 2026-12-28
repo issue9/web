@@ -82,7 +82,12 @@ func (m *OrderedMap[V]) MarshalJSON() ([]byte, error) {
 			w.WByte(',')
 		}
 
-		w.WByte('"').WString(key).WByte('"').WByte(':')
+		kb, err := json.Marshal(key) // key 可以本身带引号
+		if err != nil {
+			return nil, err
+		}
+		w.WBytes(kb).WByte(':')
+
 		bs, err := json.Marshal(m.items[key])
 		if err != nil {
 			return nil, err

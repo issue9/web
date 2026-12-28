@@ -216,6 +216,23 @@ func TestClient_ParseResponse(t *testing.T) {
 			Equal(problem.Status, http.StatusBadRequest)
 	})
 
+	// chunked 编码的非空响应：ContentLength == -1 时仍须解析正文
+	t.Run("chunked-non-empty-body", func(*testing.T) {
+		data, err := json.Marshal(&object{Age: 11})
+		a.NotError(err).NotNil(data)
+		resp := &http.Response{
+			Header:        http.Header{},
+			Body:          io.NopCloser(bytes.NewReader(data)),
+			StatusCode:    http.StatusOK,
+			ContentLength: -1,
+		}
+		resp.Header.Set(header.ContentType, qheader.BuildContentType(header.JSON, header.UTF8))
+
+		res, problem, err := c.ParseResponse[object, any](resp)
+		a.NotError(err).Nil(problem).NotNil(res).
+			Equal(res.Age, 11)
+	})
+
 	t.Run("normal", func(*testing.T) {
 		h := http.Header{}
 		obj := &object{Age: 11}

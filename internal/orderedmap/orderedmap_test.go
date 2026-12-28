@@ -46,31 +46,31 @@ func TestOrderedMap_Marshal(t *testing.T) {
 	om := New[int](10)
 	a.Equal(om.Len(), 0)
 
-	om.Set("a", 1)
+	om.Set("a\"b", 1)
 	om.Set("b", 2)
 	om.Set("c", 3)
 
 	t.Run("JSON", func(t *testing.T) {
 		a := a.New(t)
 		data, err := om.MarshalJSON()
-		a.NotError(err).Equal(string(data), `{"a":1,"b":2,"c":3}`)
+		a.NotError(err).Equal(string(data), `{"a\"b":1,"b":2,"c":3}`)
 	})
 
 	t.Run("YAML", func(t *testing.T) {
 		a := a.New(t)
 		data, err := yaml.Marshal(om)
-		a.NotError(err).Equal(string(data), "a: 1\nb: 2\nc: 3\n")
+		a.NotError(err).Equal(string(data), "a\"b: 1\nb: 2\nc: 3\n")
 
 		// 作为结构体字段嵌套时必须是真正的 YAML mapping，而非块标量字符串。
 		data, err = yaml.Marshal(struct {
 			Paths *OrderedMap[int] `yaml:"paths"`
 		}{Paths: om})
-		a.NotError(err).Equal(string(data), "paths:\n    a: 1\n    b: 2\n    c: 3\n")
+		a.NotError(err).Equal(string(data), "paths:\n    a\"b: 1\n    b: 2\n    c: 3\n")
 
 		var got struct {
 			Paths map[string]int `yaml:"paths"`
 		}
-		a.NotError(yaml.Unmarshal(data, &got)).Equal(got.Paths, map[string]int{"a": 1, "b": 2, "c": 3})
+		a.NotError(yaml.Unmarshal(data, &got)).Equal(got.Paths, map[string]int{"a\"b": 1, "b": 2, "c": 3})
 	})
 }
 

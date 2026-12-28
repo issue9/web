@@ -6,6 +6,7 @@
 package client
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"errors"
@@ -149,14 +150,27 @@ func (c *Client) Do[R any, E any](ctx context.Context, method, path string, body
 // R 表示正常解析之后返回的类型，该值不能为指针类型；
 // E 表示出错时返回的 Problem.Extensions 的类型，大部分情况该值为 any 即可；
 func (c *Client) ParseResponse[R any, E any](rsp *http.Response) (r *R, p *Problem[E], err error) {
-	if rsp.Body == nil || rsp.ContentLength <= 0 {
+	if rsp.Body == nil || rsp.ContentLength == 0 {
 		if problems.IsProblem(rsp.StatusCode) {
 			return nil, &Problem[E]{Status: rsp.StatusCode}, nil
 		}
 		return nil, nil, nil
 	}
 
-	var reader io.Reader = rsp.Body
+	// ContentLength == -1 表示长度未知（如 chunked），需先窥探是否真有内容，
+	// 避免空 body 触发解码器的 EOF 错误，也避免有内容的响应被整体丢弃。
+	br := bufio.NewReader(rsp.Body)
+	_, err = br.Peek(1)
+	if errors.Is(err, io.EOF) {
+		if problems.IsProblem(rsp.StatusCode) {
+			return nil, &Problem[E]{Status: rsp.StatusCode}, nil
+		}
+		return nil, nil, nil
+	} else if err != nil {
+		return nil, nil, err
+	}
+
+	var reader io.Reader = br
 	encName := rsp.Header.Get(header.ContentEncoding)
 	encodingReader, err := c.nego.ContentEncoding(encName, reader)
 	if err != nil {
