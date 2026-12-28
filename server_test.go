@@ -80,7 +80,7 @@ func newTestServer(a *assert.Assertion, sec bool) *testServer {
 
 	nego := initNegotiation(a, conf)
 
-	srv.Server = NewServer("test", "1.0.0", startup, time.Local, log, u.String, cc, nego, header.XRequestID)
+	srv.Server = NewServer("test", "1.0.0", startup, time.Local, log, u.String, cc, nego, header.XRequestID, nil)
 	srv.Services().Add(Phrase("unique"), u.Serve)
 
 	a.NotError(srv.Negotiation().Catalog().SetString(language.SimplifiedChinese, "lang", "cn")).

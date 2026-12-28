@@ -27,6 +27,7 @@ import (
 	"github.com/issue9/web/negotiation/codecs"
 	"github.com/issue9/web/negotiation/codecs/form"
 	"github.com/issue9/web/negotiation/compressors"
+	"github.com/issue9/web/server"
 	"github.com/issue9/web/server/registry"
 )
 
@@ -73,7 +74,12 @@ var (
 
 	strategyFactory     = newRegister[StrategyBuilder]()
 	registryTypeFactory = newRegister[RegistryTypeBuilder]()
+
+	traceFactory = newRegister[web.HandlerFunc]()
 )
+
+// RegisterTraceHandler 注册 TRACE 请求的处理函数
+func RegisterTraceHandler(h web.HandlerFunc, name string) { traceFactory.register(h, name) }
 
 // IDGeneratorBuilder 构建生成唯一 ID 的方法
 //
@@ -138,6 +144,12 @@ func RegisterRouterMatcher(f RouterMatcherBuilder, name string) {
 }
 
 func init() {
+	// RegisterTraceHandler
+
+	RegisterTraceHandler(server.BuildTraceHandler(false), "nobody")
+	RegisterTraceHandler(server.BuildTraceHandler(true), "body")
+	RegisterTraceHandler(server.BuildTraceHandler(false), "disable")
+
 	// RegisterLogsHandler
 
 	RegisterLogsHandler(newFileLogsHandler, "file")

@@ -68,15 +68,16 @@ type (
 
 		// Trace 是否启用 TRACE 请求
 		//
-		// 可以有以下几种值：
+		// 可通过 [RegisterTraceHandler] 注册 TRACE 处理函数。默认包含以下几个可选参数：
 		//  - disable 禁用 TRACE 请求；
 		//  - body 启用 TRACE，且在返回内容中包含了请求端的 body 内容；
 		//  - nobody 启用 TRACE，但是在返回内容中不包含请求端的 body 内容；
 		// 默认为 disable。
 		//
 		// NOTE: 这些设置对所有路径均有效，但会被 [web.Routers.New] 的参数修改。
-		Trace string           `yaml:"trace,omitempty" json:"trace,omitempty" xml:"trace,omitempty" toml:"trace,omitempty" huml:"trace,omitempty" kdl:"trace,omitempty"`
-		trace web.RouterOption // 由 Trace 字段转换而来
+		Trace        string `yaml:"trace,omitempty" json:"trace,omitempty" xml:"trace,omitempty" toml:"trace,omitempty" huml:"trace,omitempty" kdl:"trace,omitempty"`
+		traceRO      web.RouterOption
+		traceHandler web.HandlerFunc
 
 		init       func([]server.Option) []server.Option
 		httpServer *http.Server
@@ -176,14 +177,11 @@ func (h *httpConfig) sanitize(f *filter.Filter) {
 		h.Trace = "disable"
 	}
 
-	switch h.Trace {
-	case "body":
-		h.trace = web.WithTrace(true)
-	case "nobody":
-		h.trace = web.WithTrace(false)
-	case "disable":
-	default:
-		f.AddReason("trace", locales.InvalidValue)
+	h.traceRO = web.WithTrace(h.Trace != "disable")
+
+	var found bool
+	if h.traceHandler, found = traceFactory.get(h.Trace); !found {
+		f.AddReason("trace", locales.NotFound)
 		return
 	}
 
@@ -224,8 +222,8 @@ func (h *httpConfig) buildInit() {
 			o = append(o, server.WithRoutersOptions(cors))
 		}
 
-		if h.trace != nil {
-			o = append(o, server.WithRoutersOptions(h.trace))
+		if h.traceRO != nil {
+			o = append(o, server.WithRoutersOptions(h.traceRO))
 		}
 
 		if h.URL != "" {

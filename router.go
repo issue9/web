@@ -44,13 +44,6 @@ type (
 
 func notFound(ctx *Context) Responser { return ctx.NotFound() }
 
-func trace(ctx *Context) Responser {
-	if err := mux.Trace(ctx, ctx.Request(), false); err != nil {
-		ctx.Logs().ERROR().Error(err)
-	}
-	return nil
-}
-
 func buildNodeHandle(status int) types.BuildNodeHandler[HandlerFunc] {
 	return func(n types.Node) HandlerFunc {
 		return func(ctx *Context) Responser {

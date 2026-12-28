@@ -14,6 +14,7 @@ import (
 	"github.com/issue9/localeutil"
 	"github.com/issue9/logs/v8"
 	"github.com/issue9/logs/v8/handlers"
+	"github.com/issue9/mux/v10"
 	"github.com/issue9/mux/v10/header"
 	"github.com/issue9/unique/v2"
 
@@ -26,6 +27,21 @@ import (
 const DefaultConfigDir = "@.config" // 默认的配置目录地址
 
 type Option func(*options)
+
+// BuildTraceHandler 生成 TRACE 请求的处理方法
+//
+// body TRACE 返回内容是否带上 body
+func BuildTraceHandler(body bool) web.HandlerFunc {
+	return func(ctx *web.Context) web.Responser {
+		if err := mux.Trace(ctx, ctx.Request(), body); err != nil {
+			ctx.Logs().ERROR().Error(err)
+		}
+		return nil
+	}
+}
+
+// WithTrace 指定 TRACE 请求的处理方式
+func WithTrace(t web.HandlerFunc) Option { return func(o *options) { o.trace = t } }
 
 // WithVersion 指定版本号
 //
@@ -95,6 +111,7 @@ func WithPlugin(p ...web.Plugin) Option {
 }
 
 type options struct {
+	trace          web.HandlerFunc
 	version        string
 	location       *time.Location
 	cache          cache.Driver
@@ -166,7 +183,7 @@ func sanitizeOptions(opt ...Option) (*options, error) {
 
 func (o *options) newServer(id string) *web.Server {
 	srv := web.NewServer(id, o.version, o.startup, o.location, o.logs, o.idGenerator,
-		o.cache, o.negotiation, o.requestIDKey, o.routersOptions...)
+		o.cache, o.negotiation, o.requestIDKey, o.trace, o.routersOptions...)
 
 	for _, plugin := range o.plugins { // NOTE: 需要保证在最后
 		plugin.Plugin(srv)

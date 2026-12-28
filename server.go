@@ -67,6 +67,8 @@ type (
 //
 // NOTE: 所有参数都不能省略或空值，调用方需要保证参数的正确性。
 // 如果非必要，应该使用 [github.com/issue9/web/server] 下的初始化方法，该包提供了更健壮的初始化方法。
+//
+// NOTE: trace 指定的是对 TRACE 请求的处理方式，而 [WithTrace] 则表示是否处理 TRACE 请求。
 func NewServer(
 	id, ver string,
 	startup Startup,
@@ -75,7 +77,8 @@ func NewServer(
 	idgen func() string,
 	cache cache.Driver,
 	nego *Negotiation,
-	requestIDKey string, // 表示客户端提交的 X-Request-ID 报头名；
+	requestIDKey string, // 表示客户端提交的 X-Request-ID 报头名
+	trace HandlerFunc, // 指定处理 TRACE 请求的方式
 	o ...RouterOption,
 ) *Server {
 	ctx, cancel := context.WithCancel(context.Background())

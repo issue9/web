@@ -41,7 +41,7 @@ func Test(a *assert.Assertion, codec web.Codec) {
 	unique := func() string { return "" }
 	cc := memory.New()
 	nego := web.NewNegotiation(language.SimplifiedChinese, conf)
-	s := web.NewServer("test", "1.0.0", ts, time.Local, log, unique, cc, nego, header.XRequestID)
+	s := web.NewServer("test", "1.0.0", ts, time.Local, log, unique, cc, nego, header.XRequestID, nil)
 	a.NotNil(s)
 
 	w := httptest.NewRecorder()

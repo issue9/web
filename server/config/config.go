@@ -185,6 +185,7 @@ func load[T comparable](configDir, filename string) (
 			server.WithIDGenerator(conf.idGenerator),
 			server.WithRequestIDKey(conf.HTTP.RequestID),
 			server.WithNegotiation(conf.negotiation),
+			server.WithTrace(conf.HTTP.traceHandler),
 		}
 
 		for _, i := range conf.init {
